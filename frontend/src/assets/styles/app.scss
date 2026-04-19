@@ -1,0 +1,89 @@
+// 전역 스타일 — Vuetify 기본을 해치지 않는 선에서 접근성·모션 폴리싱.
+
+html, body, #app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'Pretendard',
+    'Noto Sans KR',
+    'Apple SD Gothic Neo',
+    'Malgun Gothic',
+    Roboto,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+// 키보드 포커스 링 — 마우스 클릭엔 표시 안 되고 Tab/Shift+Tab에만 표시
+*:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-info));
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+// 스크린리더 전용 — 시각적으로 안 보이지만 DOM 안에 존재
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// 라우트 전환 fade (Transition name="route-fade")
+.route-fade-enter-active,
+.route-fade-leave-active {
+  transition: opacity 200ms ease-out;
+}
+.route-fade-enter-from,
+.route-fade-leave-to {
+  opacity: 0;
+}
+
+// 메시지 리스트 추가 fade + slide-up (TransitionGroup name="msg-list")
+.msg-list-enter-active,
+.msg-list-leave-active {
+  transition:
+    opacity 200ms ease-out,
+    transform 200ms ease-out;
+}
+.msg-list-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.msg-list-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+// 세션 목록 fade-in (TransitionGroup name="session-fade")
+.session-fade-enter-active,
+.session-fade-leave-active {
+  transition: opacity 200ms ease-out;
+}
+.session-fade-enter-from,
+.session-fade-leave-to {
+  opacity: 0;
+}
+
+// prefers-reduced-motion — 모든 전환·애니메이션 축소
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
