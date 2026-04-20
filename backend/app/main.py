@@ -1,0 +1,31 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import get_settings
+from app.core.logging import setup_logging
+
+setup_logging()
+settings =  get_settings()
+
+app = FastAPI(
+    title="Room Planner API",
+    description="My Rool Planner RAG backend",
+    version="0.1.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
+
+
+@app.get("/")
+async def root() -> dict[str, str]:
+    return {"message": "Room Planner API"}
+
+@app.get("/health")
+async def health() -> dict[str, str]:
+    return {"status": "OK"}
