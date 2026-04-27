@@ -1,0 +1,6 @@
+# Make is strict about line endings — CRLF breaks targets on Windows clones.
+Makefile text eol=lf
+*.mk text eol=lf
+
+# Shell scripts must stay LF for execution.
+*.sh text eol=lf
