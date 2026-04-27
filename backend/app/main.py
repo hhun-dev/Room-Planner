@@ -4,12 +4,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.core.logging import setup_logging
 
+from app.routers import auth, users
+
 setup_logging()
 settings =  get_settings()
 
 app = FastAPI(
     title="Room Planner API",
-    description="My Rool Planner RAG backend",
+    description="My Room Planner RAG backend",
     version="0.1.0"
 )
 
@@ -21,6 +23,9 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+
+app.include_router(auth.router)
+app.include_router(users.router)
 
 @app.get("/")
 async def root() -> dict[str, str]:
