@@ -8,6 +8,7 @@ engine = create_async_engine(
     _settings.database_url,
     echo=_settings.log_level.upper() == "DEBUG",
     pool_pre_ping=True,
+    connect_args={"statement_cache_size": 0}, # Supabase transaction pooler 호환
 )
 
 AsyncSessionLocal = async_sessionmaker(
