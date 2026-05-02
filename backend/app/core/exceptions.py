@@ -7,3 +7,9 @@ class EmailAlreadyExists(AppError):
 class InvalidCredentials(AppError):
     pass
 
+class UnsupportedFileType(AppError):
+    pass
+
+class EmptyDocument(AppError):
+    pass
+
