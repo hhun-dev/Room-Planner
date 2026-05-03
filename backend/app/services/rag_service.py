@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.models.chat_message import ChatMessage
 from app.models.chat_session import ChatSession
+from app.rag import reranker
 from app.rag.embedder import embed_texts
 from app.rag.llm import get_provider
 from app.rag.prompt_builder import build_prompt
@@ -73,7 +74,9 @@ async def answer_question(
             query_embedding=query_vector,
             k=settings.retrieval_top_k,
         )
-        top_chunks = chunks[: settings.rerank_top_n]
+        top_chunks = await reranker.rerank(
+            payload.content, chunks, top_n=settings.rerank_top_n
+        )
 
         system, messages = build_prompt(payload.content, top_chunks)
 
