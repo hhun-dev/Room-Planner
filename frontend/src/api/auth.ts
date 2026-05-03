@@ -8,6 +8,5 @@ export const authApi = {
       body: payload,
       skipAuth: true,
     }),
-  me: () => fetchClient<UserOut>('/auth/me'),
-  logout: () => fetchClient<void>('/auth/logout', { method: 'POST' }),
+  me: () => fetchClient<UserOut>('/users/me'),
 }
