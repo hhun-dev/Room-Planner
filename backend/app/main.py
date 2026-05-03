@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.core.logging import setup_logging
 
-from app.routers import auth, users, document
+from app.routers import auth, users, document, rag
 
 setup_logging()
 settings =  get_settings()
@@ -27,6 +27,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(document.router)
+app.include_router(rag.router)
 
 @app.get("/")
 async def root() -> dict[str, str]:

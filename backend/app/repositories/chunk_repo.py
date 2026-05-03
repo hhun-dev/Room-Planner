@@ -1,3 +1,4 @@
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.document_chunk import DocumentChunk
@@ -26,3 +27,32 @@ async def bulk_create_chunks(
     db.add_all(chunks)
     await db.flush()
     return len(chunks)
+
+# <=> orm 미지원으로 raw sql 사용
+async def find_similar_chunks(
+    db: AsyncSession,
+    *,
+    query_embedding: list[float],
+    k: int = 20,
+    document_ids: list[int] | None = None,
+) -> list[dict]:
+    sql = text(
+        """
+            select id, document_id, chunk_index, content, page_number,
+                    1 - (embedding <=> (:q)::vector) as similarity
+            from document_chunks
+            where (:doc_ids::bigint[] is null
+                    or document_id = any(:doc_ids::bigint[]))
+            order by embedding <=> (:q)::vector
+            limit :k
+        """
+    )
+    result = await db.execute(
+        sql,
+        {
+            "q": str(query_embedding),
+            "doc_ids": document_ids,
+            "k": k
+        }
+    )
+    return [dict(row._mapping) for row in result.all()]
