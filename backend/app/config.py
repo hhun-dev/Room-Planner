@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     
     jwt_secret: str
     jwt_algorithm: str = "HS256"
-    jwt_expire_days: int = Field(default=7, gt=0, lt=30)
+    jwt_expire_minutes: int = Field(default=30, gt=0, lt=1440)
 
     openai_api_key: str
     gemini_api_key: str

@@ -67,7 +67,7 @@ export async function fetchClient<T>(path: string, opts: FetchOptions = {}): Pro
 
   const reqHeaders = new Headers(headers)
   if (!skipAuth) {
-    const token = localStorage.getItem(STORAGE_KEYS.token)
+    const token = sessionStorage.getItem(STORAGE_KEYS.token)
     if (token) reqHeaders.set('Authorization', `Bearer ${token}`)
   }
 

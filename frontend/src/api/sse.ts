@@ -1,5 +1,4 @@
 import type { CitationOut, StreamEvent } from '../types/chat'
-import type { ApiError } from '../types/common'
 import { STORAGE_KEYS } from '../utils/constants'
 import { isMockMode, sleep } from './mock'
 import { mockStreamedAnswer, mockStreamedCitations } from '../types/mock/chat'
@@ -24,7 +23,7 @@ export async function* postStreaming(
     'Content-Type': 'application/json',
     Accept: 'text/event-stream',
   })
-  const token = localStorage.getItem(STORAGE_KEYS.token)
+  const token = sessionStorage.getItem(STORAGE_KEYS.token)
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
   let res: Response
@@ -36,20 +35,12 @@ export async function* postStreaming(
       signal: opts.signal,
     })
   } catch (e) {
-    const error: ApiError = {
-      code: 'NETWORK_ERROR',
-      message: e instanceof Error ? e.message : 'Streaming request failed',
-      status: 0,
-    }
-    yield { type: 'error', error }
+    yield { type: 'error', message: e instanceof Error ? e.message : 'Streaming request failed' }
     return
   }
 
   if (!res.ok || !res.body) {
-    yield {
-      type: 'error',
-      error: { code: `HTTP_${res.status}`, message: res.statusText, status: res.status },
-    }
+    yield { type: 'error', message: `HTTP ${res.status} ${res.statusText}` }
     return
   }
 
@@ -75,34 +66,33 @@ export async function* postStreaming(
   }
 }
 
+// 백엔드 SSE: data: {"type":"token"|"final"|"error", ...}\n\n
+// event: 헤더는 사용하지 않음 (rag_service.py 21-22, 173-267).
 function parseSseFrame(frame: string): StreamEvent | null {
   const trimmed = frame.trim()
   if (!trimmed) return null
-  let eventName = 'message'
   const dataLines: string[] = []
   for (const line of trimmed.split('\n')) {
-    if (line.startsWith('event:')) eventName = line.slice(6).trim()
-    else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim())
+    if (line.startsWith('data:')) dataLines.push(line.slice(5).trim())
   }
   if (dataLines.length === 0) return null
-  const payload = dataLines.join('\n')
   try {
-    const json = JSON.parse(payload) as Record<string, unknown>
-    if (eventName === 'token') {
-      return { type: 'token', text: String(json.text ?? '') }
+    const json = JSON.parse(dataLines.join('\n')) as Record<string, unknown>
+    const t = json.type
+    if (t === 'token') {
+      return { type: 'token', text: String(json.content ?? '') }
     }
-    if (eventName === 'citations') {
-      return { type: 'citations', citations: Array.isArray(json.citations) ? (json.citations as CitationOut[]) : [] }
-    }
-    if (eventName === 'done') {
-      return { type: 'done', messageId: Number(json.messageId ?? 0) }
-    }
-    if (eventName === 'error') {
-      const err = json.error as ApiError | undefined
+    if (t === 'final') {
+      const cits = Array.isArray(json.citations) ? (json.citations as CitationOut[]) : []
       return {
-        type: 'error',
-        error: err ?? { code: 'UNKNOWN', message: 'Unknown streaming error', status: 0 },
+        type: 'final',
+        messageId: Number(json.message_id ?? 0),
+        citations: cits,
+        createdAt: String(json.created_at ?? new Date().toISOString()),
       }
+    }
+    if (t === 'error') {
+      return { type: 'error', message: String(json.message ?? 'Unknown streaming error') }
     }
     return null
   } catch {
@@ -117,8 +107,12 @@ async function* mockStream(signal?: AbortSignal): AsyncGenerator<StreamEvent, vo
     await sleep(45)
     yield { type: 'token', text: chunk }
   }
-  yield { type: 'citations', citations: mockStreamedCitations }
-  yield { type: 'done', messageId: 99_999 }
+  yield {
+    type: 'final',
+    messageId: 99_999,
+    citations: mockStreamedCitations,
+    createdAt: new Date().toISOString(),
+  }
 }
 
 function chunksOf(s: string, step: number): string[] {

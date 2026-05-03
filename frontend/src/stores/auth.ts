@@ -14,7 +14,7 @@ function todayKey(): string {
 
 function loadCachedUser(): UserOut | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.user)
+    const raw = sessionStorage.getItem(STORAGE_KEYS.user)
     return raw ? (JSON.parse(raw) as UserOut) : null
   } catch {
     return null
@@ -34,7 +34,7 @@ function loadDailyCount(): number {
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserOut | null>(loadCachedUser())
-  const token = ref<string | null>(localStorage.getItem(STORAGE_KEYS.token))
+  const token = ref<string | null>(sessionStorage.getItem(STORAGE_KEYS.token))
   const status = ref<AuthStatus>('idle')
   const dailyCallCount = ref<number>(loadDailyCount())
 
@@ -43,8 +43,8 @@ export const useAuthStore = defineStore('auth', () => {
   const remainingCalls = computed(() => Math.max(0, DAILY_CALL_LIMIT - dailyCallCount.value))
 
   function persistUser(u: UserOut | null): void {
-    if (u) localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(u))
-    else localStorage.removeItem(STORAGE_KEYS.user)
+    if (u) sessionStorage.setItem(STORAGE_KEYS.user, JSON.stringify(u))
+    else sessionStorage.removeItem(STORAGE_KEYS.user)
   }
 
   function persistDailyCount(): void {
@@ -60,7 +60,7 @@ export const useAuthStore = defineStore('auth', () => {
         : await authApi.login({ email, password })
       token.value = res.access_token
       user.value = res.user
-      localStorage.setItem(STORAGE_KEYS.token, res.access_token)
+      sessionStorage.setItem(STORAGE_KEYS.token, res.access_token)
       persistUser(res.user)
       status.value = 'idle'
     } catch (e) {
@@ -91,7 +91,7 @@ export const useAuthStore = defineStore('auth', () => {
       const res = buildMockLoginResponse(mockAdminUser)
       token.value = res.access_token
       user.value = res.user
-      localStorage.setItem(STORAGE_KEYS.token, res.access_token)
+      sessionStorage.setItem(STORAGE_KEYS.token, res.access_token)
       persistUser(res.user)
     }
   }
@@ -100,7 +100,7 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     token.value = null
     status.value = 'idle'
-    localStorage.removeItem(STORAGE_KEYS.token)
+    sessionStorage.removeItem(STORAGE_KEYS.token)
     persistUser(null)
   }
 

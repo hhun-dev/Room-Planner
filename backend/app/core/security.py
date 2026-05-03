@@ -17,7 +17,7 @@ def verify_password(plain: str, hashed: str) -> bool:
 def create_access_token(subject: str | int) -> str:
     settings = get_settings()
     now = datetime.now(timezone.utc)
-    expire = now + timedelta(days=settings.jwt_expire_days)
+    expire = now + timedelta(minutes=settings.jwt_expire_minutes)
     payload: dict[str, Any] = {
         "sub": str(subject),
         "iat": now,
