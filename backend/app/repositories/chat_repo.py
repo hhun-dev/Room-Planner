@@ -27,11 +27,15 @@ async def list_sessions(
     db: AsyncSession,
     *,
     user_id: int,
+    limit: int = 20,
+    offset: int = 0,
 ) -> list[ChatSession]:
     stmt = (
         select(ChatSession)
         .where(ChatSession.user_id == user_id)
         .order_by(ChatSession.created_at.desc())
+        .limit(limit)
+        .offset(offset)
     )
     result = await db.execute(stmt)
     return list(result.scalars().all())

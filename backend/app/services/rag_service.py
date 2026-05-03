@@ -51,8 +51,12 @@ async def list_user_sessions(
     db: AsyncSession,
     *,
     user_id: int,
+    limit: int = 20,
+    offset: int = 0,
 ) -> list[ChatSession]:
-    return await chat_repo.list_sessions(db, user_id=user_id)
+    return await chat_repo.list_sessions(
+        db, user_id=user_id, limit=limit, offset=offset
+    )
 
 
 async def list_session_messages(

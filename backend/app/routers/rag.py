@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +16,16 @@ from app.services import rag_service
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
+_DISABLED_LLM_PROVIDERS: set[str] = {"gemini"}
+
+
+def _reject_disabled_llm(llm: str) -> None:
+    if llm in _DISABLED_LLM_PROVIDERS:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"'{llm}' 프로바이더는 추후 지원 예정입니다.",
+        )
+
 @router.post(
     "/sessions",
     response_model=ChatSessionOut,
@@ -26,6 +36,7 @@ async def create_session(
     user:User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ) -> ChatSessionOut:
+    _reject_disabled_llm(payload.llm)
     session = await rag_service.create_session_for_user(
         db, user_id=user.id, payload=payload
     )
@@ -33,10 +44,14 @@ async def create_session(
 
 @router.get("/sessions", response_model=ChatSessionListOut)
 async def list_sessions(
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> ChatSessionListOut:
-    sessions = await rag_service.list_user_sessions(db, user_id=user.id)
+    sessions = await rag_service.list_user_sessions(
+        db, user_id=user.id, limit=limit, offset=offset
+    )
     return ChatSessionListOut(
         items=[ChatSessionOut.model_validate(s) for s in sessions]
     )
@@ -72,6 +87,16 @@ async def post_message(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> ChatMessageOut:
+    session = await rag_service.get_user_session(
+        db, user_id=user.id, session_id=session_id
+    )
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="세션을 찾을 수 없습니다.",
+        )
+    _reject_disabled_llm(session.llm_provider)
+
     try:
         message = await rag_service.answer_question(
             db,
@@ -100,6 +125,16 @@ async def post_message_stream(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> StreamingResponse:
+    session = await rag_service.get_user_session(
+        db, user_id=user.id, session_id=session_id
+    )
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="세션을 찾을 수 없습니다.",
+        )
+    _reject_disabled_llm(session.llm_provider)
+
     return StreamingResponse(
         rag_service.answer_question_stream(
             db,
