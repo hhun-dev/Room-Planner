@@ -77,6 +77,9 @@ coverage/
 backend/uploads/
 backend/local_data/
 
+# Benchmark sample PDFs
+backend/samples/
+
 # Local SQLite DB if used for testing
 *.db
 *.sqlite
