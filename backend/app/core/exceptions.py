@@ -13,3 +13,6 @@ class UnsupportedFileType(AppError):
 class EmptyDocument(AppError):
     pass
 
+class AccountLocked(AppError):
+    pass
+
