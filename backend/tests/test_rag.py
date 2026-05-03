@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.rag import reranker
+from app.rag import citation, reranker
 
 
 @pytest.fixture(autouse=True)
@@ -83,3 +83,83 @@ async def test_rerank_does_not_mutate_input_chunks(monkeypatch):
 
     assert "rerank_score" not in chunks[0]
     assert "rerank_score" not in chunks[1]
+
+
+def test_extract_citations_basic():
+    text = "Answer with [^1] and also [^2]."
+    chunks = [{"id": 10}, {"id": 20}, {"id": 30}]
+
+    result = citation.extract_citations(text, chunks)
+
+    assert len(result) == 2
+    assert result[0].marker == "[^1]"
+    assert result[0].rank == 1
+    assert result[0].chunk == {"id": 10}
+    assert result[1].marker == "[^2]"
+    assert result[1].rank == 2
+    assert result[1].chunk == {"id": 20}
+
+
+def test_extract_citations_deduplicates():
+    text = "[^1] then [^2] then [^1] again [^1]."
+    chunks = [{"id": 10}, {"id": 20}]
+
+    result = citation.extract_citations(text, chunks)
+
+    assert [c.rank for c in result] == [1, 2]
+
+
+def test_extract_citations_silent_drop_unknown(caplog):
+    text = "Refers to [^5] only."
+    chunks = [{"id": 10}]
+
+    with caplog.at_level("WARNING"):
+        result = citation.extract_citations(text, chunks)
+
+    assert result == []
+    assert any("non-existent context" in rec.message for rec in caplog.records)
+
+
+def test_extract_citations_silent_drop_zero_or_negative():
+    text = "Should ignore [^0] and not crash."
+    chunks = [{"id": 10}]
+
+    result = citation.extract_citations(text, chunks)
+
+    assert result == []
+
+
+def test_extract_citations_empty_text():
+    assert citation.extract_citations("", [{"id": 10}]) == []
+
+
+def test_extract_citations_no_marker():
+    assert citation.extract_citations("plain answer no markers", [{"id": 10}]) == []
+
+
+def test_extract_citations_empty_chunks():
+    text = "Refers [^1] but no chunks."
+
+    result = citation.extract_citations(text, [])
+
+    assert result == []
+
+
+def test_extract_citations_preserves_first_occurrence_order():
+    text = "Last [^3], first [^1], middle [^2]."
+    chunks = [{"id": 10}, {"id": 20}, {"id": 30}]
+
+    result = citation.extract_citations(text, chunks)
+
+    assert [c.rank for c in result] == [3, 1, 2]
+
+
+def test_extract_citations_logs_unknown_only_once_per_n(caplog):
+    text = "[^9] and [^9] and again [^9]"
+    chunks = [{"id": 10}]
+
+    with caplog.at_level("WARNING"):
+        citation.extract_citations(text, chunks)
+
+    warnings_for_9 = [r for r in caplog.records if "[^9]" in r.message]
+    assert len(warnings_for_9) == 1

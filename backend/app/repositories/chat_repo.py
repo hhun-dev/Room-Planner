@@ -1,8 +1,9 @@
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.chat_message import ChatMessage
 from app.models.chat_session import ChatSession
+from app.models.message_citation import MessageCitation
 
 
 async def create_session(
@@ -83,3 +84,65 @@ async def list_messages(
     )
     result = await db.execute(stmt)
     return list(result.scalars().all())
+
+
+async def bulk_create_citations(
+    db: AsyncSession,
+    *,
+    message_id: int,
+    rows: list[dict],
+) -> int:
+    if not rows:
+        return 0
+
+    citations = [
+        MessageCitation(
+            message_id=message_id,
+            chunk_id=row["chunk_id"],
+            rank=row["rank"],
+            similarity=row["similarity"],
+            rerank_score=row.get("rerank_score"),
+        )
+        for row in rows
+    ]
+    db.add_all(citations)
+    await db.flush()
+    return len(citations)
+
+
+async def list_citations_grouped_by_message(
+    db: AsyncSession,
+    *,
+    message_ids: list[int],
+) -> dict[int, list[dict]]:
+    if not message_ids:
+        return {}
+
+    sql = text(
+        """
+            select mc.message_id, mc.chunk_id, mc.rank,
+                   mc.similarity, mc.rerank_score,
+                   d.title as document_title,
+                   dc.page_number as page,
+                   substring(dc.content, 1, 200) as snippet
+            from message_citations mc
+            left join document_chunks dc on dc.id = mc.chunk_id
+            left join documents d on d.id = dc.document_id
+            where mc.message_id = any(:msg_ids::bigint[])
+            order by mc.message_id, mc.rank
+        """
+    )
+    result = await db.execute(sql, {"msg_ids": message_ids})
+
+    grouped: dict[int, list[dict]] = {}
+    for row in result.all():
+        grouped.setdefault(row.message_id, []).append(
+            {
+                "marker": f"[^{row.rank}]",
+                "chunk_id": row.chunk_id,
+                "document_title": row.document_title,
+                "page": row.page,
+                "snippet": row.snippet,
+            }
+        )
+    return grouped

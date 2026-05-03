@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator
 
 from openai import APIConnectionError, APIError, AsyncOpenAI, RateLimitError
 from tenacity import (
@@ -65,6 +66,29 @@ async def _create_completion(
     return result
 
 
+async def _stream_completion(
+    system: str,
+    messages: list[ChatTurn],
+) -> AsyncIterator[str]:
+    client = _get_client()
+    payload: list[dict[str, str]] = [{"role": "system", "content": system}]
+    for turn in messages:
+        payload.append({"role": turn["role"], "content": turn["content"]})
+
+    stream = await client.chat.completions.create(
+        model=MODEL,
+        messages=payload,  # type: ignore[arg-type]
+        temperature=TEMPERATURE,
+        stream=True,
+    )
+    async for chunk in stream:
+        if not chunk.choices:
+            continue
+        delta = chunk.choices[0].delta.content
+        if delta:
+            yield delta
+
+
 class OpenAIProvider:
     name = "openai"
 
@@ -74,3 +98,11 @@ class OpenAIProvider:
         messages: list[ChatTurn],
     ) -> LLMResult:
         return await _create_completion(system, messages)
+
+    async def complete_stream(
+        self,
+        system: str,
+        messages: list[ChatTurn],
+    ) -> AsyncIterator[str]:
+        async for chunk in _stream_completion(system, messages):
+            yield chunk

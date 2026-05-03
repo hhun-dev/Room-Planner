@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import get_current_user, get_db
@@ -57,9 +58,7 @@ async def list_messages(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="세션을 찾을 수 없습니다.",
         )
-    return ChatMessageListOut(
-        items=[ChatMessageOut.model_validate(m) for m in messages]
-    )
+    return ChatMessageListOut(items=messages)
 
 
 @router.post(
@@ -91,4 +90,22 @@ async def post_message(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="세션을 찾을 수 없습니다.",
         )
-    return ChatMessageOut.model_validate(message)
+    return message
+
+
+@router.post("/sessions/{session_id}/messages/stream")
+async def post_message_stream(
+    session_id: int,
+    payload: ChatMessageIn,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> StreamingResponse:
+    return StreamingResponse(
+        rag_service.answer_question_stream(
+            db,
+            user_id=user.id,
+            session_id=session_id,
+            payload=payload,
+        ),
+        media_type="text/event-stream",
+    )

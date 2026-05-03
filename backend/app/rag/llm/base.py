@@ -1,3 +1,4 @@
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Literal, Protocol, TypedDict
 
@@ -19,4 +20,10 @@ class LLMProvider(Protocol):
         system: str,
         messages: list[ChatTurn],
     ) -> LLMResult: ...
+
+    def complete_stream(
+        self,
+        system: str,
+        messages: list[ChatTurn],
+    ) -> AsyncIterator[str]: ...
     

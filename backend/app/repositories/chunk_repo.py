@@ -38,12 +38,14 @@ async def find_similar_chunks(
 ) -> list[dict]:
     sql = text(
         """
-            select id, document_id, chunk_index, content, page_number,
-                    1 - (embedding <=> (:q)::vector) as similarity
-            from document_chunks
+            select c.id, c.document_id, c.chunk_index, c.content, c.page_number,
+                    d.title as document_title,
+                    1 - (c.embedding <=> (:q)::vector) as similarity
+            from document_chunks c
+            join documents d on d.id = c.document_id
             where (:doc_ids::bigint[] is null
-                    or document_id = any(:doc_ids::bigint[]))
-            order by embedding <=> (:q)::vector
+                    or c.document_id = any(:doc_ids::bigint[]))
+            order by c.embedding <=> (:q)::vector
             limit :k
         """
     )
