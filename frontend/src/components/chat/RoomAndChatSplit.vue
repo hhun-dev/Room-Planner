@@ -41,8 +41,10 @@ watch(
       class="d-flex flex-column overflow-hidden min-h-0"
       aria-label="채팅"
     >
-      <ChatMessageList />
-      <ChatInput />
+      <div class="chat-clamp d-flex flex-column flex-grow-1 mx-auto w-100 min-h-0">
+        <ChatMessageList />
+        <ChatInput />
+      </div>
     </section>
   </div>
 
@@ -84,8 +86,10 @@ watch(
         value="chat"
         class="h-100 d-flex flex-column overflow-hidden"
       >
-        <ChatMessageList />
-        <ChatInput />
+        <div class="chat-clamp d-flex flex-column flex-grow-1 mx-auto w-100 min-h-0">
+          <ChatMessageList />
+          <ChatInput />
+        </div>
       </v-window-item>
     </v-window>
   </div>
@@ -93,12 +97,14 @@ watch(
 
 <style scoped>
 /* 데스크톱: 3D 55% / 채팅 45% grid. 모바일: 단일 컬럼 flex.
-   64px는 AppHeader 높이 보정. Vuetify에는 grid-rows 55/45·min-height:0 유틸이 없어 최소 규칙만 남김. */
-.split-container { height: calc(100vh - 64px); }
+   AppLayout 헤더 제거 후 100dvh로 채움. */
+.split-container { height: 100dvh; }
 .split-container:not(.d-flex) {
   display: grid;
   grid-template-rows: 55% 45%;
 }
 .split-divider { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 .min-h-0 { min-height: 0; }
+.chat-clamp { max-width: 720px; padding-inline: 12px; }
+@media (min-width: 600px) { .chat-clamp { padding-inline: 16px; } }
 </style>

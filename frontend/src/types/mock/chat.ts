@@ -94,7 +94,6 @@ function makeMessages(
   sessionId: number,
   count: number,
   daysAgo: number,
-  llm: LLMProvider,
 ): ChatMessageOut[] {
   const msgs: ChatMessageOut[] = []
   for (let i = 0; i < count; i++) {
@@ -107,10 +106,8 @@ function makeMessages(
       : []
     msgs.push({
       id: sessionId * 100 + i,
-      session_id: sessionId,
       role,
       content,
-      llm: role === 'assistant' ? llm : null,
       citations,
       created_at: daysAgoISO(daysAgo, 9 + Math.floor(i / 4), (i * 7) % 60),
     })
@@ -129,16 +126,12 @@ function makeSession(
   const suffix = titleIdx >= TOPIC_TITLES.length
     ? ` #${Math.floor(titleIdx / TOPIC_TITLES.length) + 1}`
     : ''
-  const preview = USER_PROMPTS[(id + msgCount) % USER_PROMPTS.length]
   return {
     id,
-    user_id: 1,
     title: `${base}${suffix}`,
-    llm,
+    llm_provider: llm,
     created_at: daysAgoISO(daysAgo, 9, 0),
     updated_at: daysAgoISO(daysAgo, 9 + Math.floor((msgCount - 1) / 4), 0),
-    message_count: msgCount,
-    last_message_preview: preview.length > 80 ? `${preview.slice(0, 80)}…` : preview,
   }
 }
 
@@ -153,15 +146,10 @@ interface SessionSpec {
 function buildSpecs(): SessionSpec[] {
   const specs: SessionSpec[] = []
   let idCounter = 1000
-  // 오늘 5
   for (let i = 0; i < 5; i++) specs.push({ id: idCounter++, titleIdx: i, daysAgo: 0, msgCount: 5 + (i % 6), llm: i % 2 === 0 ? 'openai' : 'gemini' })
-  // 어제 4
   for (let i = 0; i < 4; i++) specs.push({ id: idCounter++, titleIdx: 5 + i, daysAgo: 1, msgCount: 6 + (i % 5), llm: 'openai' })
-  // 이번 주 8 (2~6일 전)
   for (let i = 0; i < 8; i++) specs.push({ id: idCounter++, titleIdx: 9 + i, daysAgo: 2 + (i % 5), msgCount: 5 + (i % 8), llm: i % 3 === 0 ? 'gemini' : 'openai' })
-  // 지난 주 6 (7~13일 전)
   for (let i = 0; i < 6; i++) specs.push({ id: idCounter++, titleIdx: 17 + i, daysAgo: 7 + (i % 7), msgCount: 7 + (i % 6), llm: 'openai' })
-  // 3~12주 전 57개 (21~134일)
   for (let i = 0; i < 57; i++) specs.push({ id: idCounter++, titleIdx: 23 + i, daysAgo: 21 + i * 2, msgCount: 5 + ((i * 3) % 10), llm: i % 4 === 0 ? 'gemini' : 'openai' })
   specs.sort((a, b) => a.daysAgo - b.daysAgo)
   return specs
@@ -175,10 +163,9 @@ export const mockSessions: ChatSessionOut[] = SPECS.map((s) =>
 
 export const mockMessagesBySession: Record<number, ChatMessageOut[]> = {}
 for (const s of SPECS) {
-  mockMessagesBySession[s.id] = makeMessages(s.id, s.msgCount, s.daysAgo, s.llm)
+  mockMessagesBySession[s.id] = makeMessages(s.id, s.msgCount, s.daysAgo)
 }
 
-// SSE mock용 — 생성된 가짜 assistant 응답 (citations 포함).
 export const mockStreamedAnswer =
   '질문해주신 배치에 대해 말씀드리면, 사용자의 활동 동선을 먼저 확인하는 것이 중요합니다[^1]. '
   + '특히 L자 방의 경우 안쪽 코너에 책장을 두고, 긴 벽을 따라 책상과 침대를 배치하면 '

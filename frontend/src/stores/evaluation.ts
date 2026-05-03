@@ -5,8 +5,10 @@ import type {
   FeedbackVerdict,
   RagQualityOnlineOut,
 } from '@/types/evaluation'
-import { evaluationApi } from '@/api/evaluation'
+import { mockFeedbacks, mockRagQuality } from '@/types/mock/evaluation'
+import { useAuthStore } from './auth'
 
+// 백엔드 미구현 — 항상 mock 데이터 사용.
 export const useEvaluationStore = defineStore('evaluation', () => {
   const feedbacks = ref<FeedbackOut[]>([])
   const ragQuality = ref<RagQualityOnlineOut[]>([])
@@ -16,8 +18,7 @@ export const useEvaluationStore = defineStore('evaluation', () => {
   async function fetchFeedbacks(): Promise<void> {
     isLoadingFeedbacks.value = true
     try {
-      const res = await evaluationApi.listFeedbacks()
-      feedbacks.value = res.items
+      feedbacks.value = mockFeedbacks
     } finally {
       isLoadingFeedbacks.value = false
     }
@@ -26,15 +27,22 @@ export const useEvaluationStore = defineStore('evaluation', () => {
   async function fetchRagQuality(): Promise<void> {
     isLoadingRagQuality.value = true
     try {
-      const res = await evaluationApi.listRagQuality()
-      ragQuality.value = res.items
+      ragQuality.value = mockRagQuality
     } finally {
       isLoadingRagQuality.value = false
     }
   }
 
   async function submitFeedback(messageId: number, verdict: FeedbackVerdict, note?: string): Promise<FeedbackOut> {
-    const created = await evaluationApi.submitFeedback(messageId, { verdict, note })
+    const created: FeedbackOut = {
+      id: 90_000 + Math.floor(Date.now() % 10_000),
+      message_id: messageId,
+      session_id: 0,
+      verdict,
+      note: note ?? null,
+      created_at: new Date().toISOString(),
+      user_email: useAuthStore().user?.email ?? 'demo@example.com',
+    }
     feedbacks.value = [created, ...feedbacks.value]
     return created
   }

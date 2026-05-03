@@ -81,16 +81,9 @@ function openCitation(n: string): void {
         </template>
       </div>
       <div
-        v-if="!isUser && message.llm"
-        class="mt-2 d-flex align-center ga-1"
+        v-if="!isUser && message.citations.length > 0"
+        class="mt-2 d-flex align-center ga-1 flex-wrap"
       >
-        <v-chip
-          size="x-small"
-          variant="tonal"
-          color="info"
-        >
-          {{ message.llm }}
-        </v-chip>
         <v-chip
           v-for="c in message.citations"
           :key="c.chunk_id ?? c.marker"

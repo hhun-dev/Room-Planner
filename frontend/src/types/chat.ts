@@ -1,42 +1,38 @@
-// 백엔드 schemas/chat.py 미러 + SSE StreamEvent.
-
-import type { ApiError } from './common'
+// 백엔드 schemas/chat.py 1:1 미러.
 
 export type LLMProvider = 'openai' | 'gemini'
 export type ChatRole = 'user' | 'assistant' | 'system'
 
 export interface CitationOut {
-  marker: string                 // "[^1]", "[^2]"
+  marker: string
   chunk_id: number | null
   document_title: string | null
   page: number | null
   snippet: string | null
 }
 
-export interface ChatMessageIn {
-  content: string
-  llm: LLMProvider
+export interface ChatSessionOut {
+  id: number
+  title: string
+  llm_provider: LLMProvider
+  created_at: string
+  updated_at: string
+}
+
+export interface ChatSessionListOut {
+  items: ChatSessionOut[]
 }
 
 export interface ChatMessageOut {
   id: number
-  session_id: number
   role: ChatRole
   content: string
-  llm: LLMProvider | null
   citations: CitationOut[]
   created_at: string
 }
 
-export interface ChatSessionOut {
-  id: number
-  user_id: number
-  title: string
-  llm: LLMProvider
-  created_at: string
-  updated_at: string | null
-  message_count: number
-  last_message_preview: string | null
+export interface ChatMessageListOut {
+  items: ChatMessageOut[]
 }
 
 export interface ChatSessionIn {
@@ -44,8 +40,13 @@ export interface ChatSessionIn {
   title?: string
 }
 
+export interface ChatMessageIn {
+  content: string
+  llm: LLMProvider
+}
+
+// 백엔드 SSE envelope: data: {"type":"token|final|error", ...}\n\n
 export type StreamEvent =
   | { type: 'token'; text: string }
-  | { type: 'citations'; citations: CitationOut[] }
-  | { type: 'done'; messageId: number }
-  | { type: 'error'; error: ApiError }
+  | { type: 'final'; messageId: number; citations: CitationOut[]; createdAt: string }
+  | { type: 'error'; message: string }

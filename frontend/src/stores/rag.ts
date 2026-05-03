@@ -7,8 +7,16 @@ import type {
   ParsingRowOut,
   RagTabKey,
 } from '@/types/rag'
-import { ragApi } from '@/api/rag'
+import {
+  mockChunkRows,
+  mockParsingRows,
+  mockEmbeddingRows,
+  mockChunkDetail,
+  mockParsingDetail,
+  mockEmbeddingDetail,
+} from '@/types/mock/rag'
 
+// 백엔드 미구현 — 항상 mock 데이터 사용. SideBar mock chip + 페이지 alert로 명시.
 export const useRagStore = defineStore('rag', () => {
   const chunks = ref<ChunkRowOut[]>([])
   const parsings = ref<ParsingRowOut[]>([])
@@ -21,8 +29,7 @@ export const useRagStore = defineStore('rag', () => {
   async function fetchChunks(): Promise<void> {
     isLoading.value.chunk = true
     try {
-      const res = await ragApi.listChunks()
-      chunks.value = res.items
+      chunks.value = mockChunkRows
     } finally {
       isLoading.value.chunk = false
     }
@@ -31,8 +38,7 @@ export const useRagStore = defineStore('rag', () => {
   async function fetchParsings(): Promise<void> {
     isLoading.value.parsing = true
     try {
-      const res = await ragApi.listParsings()
-      parsings.value = res.items
+      parsings.value = mockParsingRows
     } finally {
       isLoading.value.parsing = false
     }
@@ -41,8 +47,7 @@ export const useRagStore = defineStore('rag', () => {
   async function fetchEmbeddings(): Promise<void> {
     isLoading.value.embedding = true
     try {
-      const res = await ragApi.listEmbeddings()
-      embeddings.value = res.items
+      embeddings.value = mockEmbeddingRows
     } finally {
       isLoading.value.embedding = false
     }
@@ -53,14 +58,11 @@ export const useRagStore = defineStore('rag', () => {
     detailLoading.value = true
     try {
       if (type === 'chunk') {
-        const data = await ragApi.chunkDetail(id)
-        detailPayload.value = { type, id, data }
+        detailPayload.value = { type, id, data: mockChunkDetail(id) }
       } else if (type === 'parsing') {
-        const data = await ragApi.parsingDetail(id)
-        detailPayload.value = { type, id, data }
+        detailPayload.value = { type, id, data: mockParsingDetail(id) }
       } else {
-        const data = await ragApi.embeddingDetail(id)
-        detailPayload.value = { type, id, data }
+        detailPayload.value = { type, id, data: mockEmbeddingDetail(id) }
       }
     } finally {
       detailLoading.value = false

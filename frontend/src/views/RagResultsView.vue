@@ -58,6 +58,14 @@ async function onSelect(type: RagTabKey, id: number): Promise<void> {
     class="py-6"
     max-width="1400"
   >
+    <v-alert
+      type="warning"
+      density="compact"
+      icon="mdi-flask-outline"
+      class="mb-4"
+    >
+      이 페이지는 백엔드 미구현 상태이며 Mock 데이터로 동작합니다.
+    </v-alert>
     <div class="mb-6">
       <h2 class="text-h4 font-weight-bold">
         RAG 결과 관리

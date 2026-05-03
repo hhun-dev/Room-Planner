@@ -3,21 +3,17 @@ import { computed, ref } from 'vue'
 import type {
   ChatMessageOut,
   ChatSessionOut,
+  CitationOut,
   LLMProvider,
 } from '@/types/chat'
 import { chatApi } from '@/api/chat'
-import { groupByDate, type DateGroup } from '@/utils/date-group'
 import { PAGE_SIZE } from '@/utils/constants'
 import { useAuthStore } from './auth'
 
-export interface SessionGroup {
-  group: DateGroup
-  items: ChatSessionOut[]
-}
-
 export const useChatStore = defineStore('chat', () => {
   const sessions = ref<ChatSessionOut[]>([])
-  const nextCursor = ref<string | null>(null)
+  const sessionsOffset = ref(0)
+  const hasMoreSessions = ref(true)
   const isLoadingSessions = ref(false)
   const currentSessionId = ref<number | null>(null)
   const messagesBySession = ref<Record<number, ChatMessageOut[]>>({})
@@ -25,12 +21,6 @@ export const useChatStore = defineStore('chat', () => {
   const isStreaming = ref(false)
   const streamingError = ref<string | null>(null)
   let abortController: AbortController | null = null
-
-  const groupedSessions = computed<SessionGroup[]>(() =>
-    groupByDate(sessions.value, (s) => s.created_at),
-  )
-
-  const hasMoreSessions = computed(() => nextCursor.value !== null)
 
   const currentMessages = computed<ChatMessageOut[]>(() => {
     if (currentSessionId.value === null) return []
@@ -40,9 +30,10 @@ export const useChatStore = defineStore('chat', () => {
   async function loadFirstPage(): Promise<void> {
     isLoadingSessions.value = true
     try {
-      const page = await chatApi.listSessions(null, PAGE_SIZE)
+      const page = await chatApi.listSessions(PAGE_SIZE, 0)
       sessions.value = page.items
-      nextCursor.value = page.nextCursor
+      sessionsOffset.value = page.items.length
+      hasMoreSessions.value = page.items.length === PAGE_SIZE
     } finally {
       isLoadingSessions.value = false
     }
@@ -52,9 +43,14 @@ export const useChatStore = defineStore('chat', () => {
     if (!hasMoreSessions.value || isLoadingSessions.value) return
     isLoadingSessions.value = true
     try {
-      const page = await chatApi.listSessions(nextCursor.value, PAGE_SIZE)
+      const page = await chatApi.listSessions(PAGE_SIZE, sessionsOffset.value)
+      if (page.items.length === 0) {
+        hasMoreSessions.value = false
+        return
+      }
       sessions.value = [...sessions.value, ...page.items]
-      nextCursor.value = page.nextCursor
+      sessionsOffset.value += page.items.length
+      hasMoreSessions.value = page.items.length === PAGE_SIZE
     } finally {
       isLoadingSessions.value = false
     }
@@ -95,10 +91,8 @@ export const useChatStore = defineStore('chat', () => {
 
     const userMsg: ChatMessageOut = {
       id: Date.now(),
-      session_id: sessionId,
       role: 'user',
       content,
-      llm: null,
       citations: [],
       created_at: new Date().toISOString(),
     }
@@ -112,28 +106,27 @@ export const useChatStore = defineStore('chat', () => {
 
     try {
       const generator = chatApi.sendMessage(sessionId, content, llm, abortController.signal)
-      let citations: ChatMessageOut['citations'] = []
-      let messageId = 0
+      let finalMessageId = 0
+      let finalCitations: CitationOut[] = []
+      let finalCreatedAt = new Date().toISOString()
       for await (const event of generator) {
         if (event.type === 'token') {
           streamingText.value += event.text
-        } else if (event.type === 'citations') {
-          citations = event.citations
-        } else if (event.type === 'done') {
-          messageId = event.messageId
+        } else if (event.type === 'final') {
+          finalMessageId = event.messageId
+          finalCitations = event.citations
+          finalCreatedAt = event.createdAt
         } else if (event.type === 'error') {
-          streamingError.value = event.error.message
+          streamingError.value = event.message
           return
         }
       }
       const assistantMsg: ChatMessageOut = {
-        id: messageId || Date.now() + 1,
-        session_id: sessionId,
+        id: finalMessageId || Date.now() + 1,
         role: 'assistant',
         content: streamingText.value,
-        llm,
-        citations,
-        created_at: new Date().toISOString(),
+        citations: finalCitations,
+        created_at: finalCreatedAt,
       }
       if (!messagesBySession.value[sessionId]) messagesBySession.value[sessionId] = []
       messagesBySession.value[sessionId].push(assistantMsg)
@@ -155,7 +148,8 @@ export const useChatStore = defineStore('chat', () => {
 
   function reset(): void {
     sessions.value = []
-    nextCursor.value = null
+    sessionsOffset.value = 0
+    hasMoreSessions.value = true
     currentSessionId.value = null
     messagesBySession.value = {}
     streamingText.value = ''
@@ -165,15 +159,13 @@ export const useChatStore = defineStore('chat', () => {
 
   return {
     sessions,
-    nextCursor,
     isLoadingSessions,
+    hasMoreSessions,
     currentSessionId,
     messagesBySession,
     streamingText,
     isStreaming,
     streamingError,
-    groupedSessions,
-    hasMoreSessions,
     currentMessages,
     loadFirstPage,
     loadNextPage,

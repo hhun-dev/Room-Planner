@@ -14,7 +14,7 @@ const llm = ref<LLMProvider>('openai')
 
 const LLM_OPTIONS = [
   { title: 'OpenAI GPT', value: 'openai' as const },
-  { title: 'Google Gemini', value: 'gemini' as const },
+  { title: 'Google Gemini (추후 지원)', value: 'gemini' as const, props: { disabled: true } },
 ]
 
 const outOfQuota = computed(() => auth.remainingCalls === 0)

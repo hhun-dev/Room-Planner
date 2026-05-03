@@ -23,9 +23,9 @@ defineEmits<{ select: [] }>()
       <v-chip
         size="x-small"
         variant="tonal"
-        :color="session.llm === 'openai' ? 'primary' : 'info'"
+        :color="session.llm_provider === 'openai' ? 'primary' : 'info'"
       >
-        {{ session.llm }}
+        {{ session.llm_provider }}
       </v-chip>
     </template>
   </v-list-item>

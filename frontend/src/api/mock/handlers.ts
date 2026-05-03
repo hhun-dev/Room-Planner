@@ -118,13 +118,11 @@ export const mockHandlers: MockHandler[] = [
     method: 'GET',
     pattern: /^\/chat\/sessions$/,
     handler: async (req) => {
-      const cursor = req.params.cursor ?? null
       const limit = Number(req.params.limit ?? String(PAGE_SIZE))
-      const offset = cursor && cursor !== 'null' ? Number(cursor) : 0
+      const offset = Number(req.params.offset ?? '0')
       const all = getAllSessions()
       const items = all.slice(offset, offset + limit)
-      const nextCursor = offset + limit < all.length ? String(offset + limit) : null
-      return { items, nextCursor, total: all.length }
+      return { items }
     },
   },
   {
@@ -137,13 +135,10 @@ export const mockHandlers: MockHandler[] = [
       const now = new Date().toISOString()
       const session: ChatSessionOut = {
         id,
-        user_id: 1,
         title: body.title ?? '새 대화',
-        llm: body.llm ?? 'openai',
+        llm_provider: body.llm ?? 'openai',
         created_at: now,
         updated_at: now,
-        message_count: 0,
-        last_message_preview: null,
       }
       extras.unshift(session)
       saveExtraSessions(extras)
@@ -155,7 +150,7 @@ export const mockHandlers: MockHandler[] = [
     pattern: /^\/chat\/sessions\/(\d+)\/messages$/,
     handler: async (_req, match) => {
       const id = Number(match[1])
-      return mockMessagesBySession[id] ?? []
+      return { items: mockMessagesBySession[id] ?? [] }
     },
   },
 

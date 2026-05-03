@@ -49,6 +49,14 @@ onMounted(async () => {
     >
       평가
     </h1>
+    <v-alert
+      type="warning"
+      density="compact"
+      icon="mdi-flask-outline"
+      class="mb-4"
+    >
+      이 페이지는 백엔드 미구현 상태이며 Mock 데이터로 동작합니다.
+    </v-alert>
     <div class="mb-6">
       <h2 class="text-h4 font-weight-bold">
         평가

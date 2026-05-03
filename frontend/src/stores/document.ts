@@ -12,6 +12,16 @@ export const useDocumentStore = defineStore('document', () => {
     items.value.filter((d) => d.status === status),
   )
 
+  // Chunking·Embedding은 백엔드의 단일 status로 분리 매핑.
+  // - Chunking 진행 = pending|processing
+  // - Embedding 완료 = ready
+  const stats = computed(() => ({
+    processingCount: items.value.filter((d) => d.status === 'pending' || d.status === 'processing').length,
+    readyCount: items.value.filter((d) => d.status === 'ready').length,
+    failedCount: items.value.filter((d) => d.status === 'failed').length,
+    totalCount: items.value.length,
+  }))
+
   async function fetchAll(): Promise<void> {
     isLoading.value = true
     try {
@@ -37,5 +47,5 @@ export const useDocumentStore = defineStore('document', () => {
     items.value = items.value.filter((d) => d.id !== id)
   }
 
-  return { items, isLoading, isUploading, byStatus, fetchAll, upload, remove }
+  return { items, isLoading, isUploading, byStatus, stats, fetchAll, upload, remove }
 })
