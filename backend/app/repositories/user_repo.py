@@ -15,3 +15,19 @@ async def create(db:AsyncSession, *, email:str, password_hash:str) -> User:
     db.add(user)
     await db.flush()
     return user
+
+
+async def list_all(
+    db: AsyncSession,
+    *,
+    limit: int = 100,
+    offset: int = 0,
+) -> list[User]:
+    stmt = (
+        select(User)
+        .order_by(User.created_at.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    result = await db.execute(stmt)
+    return list(result.scalars().all())

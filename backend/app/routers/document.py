@@ -11,7 +11,7 @@ from fastapi import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import EmptyDocument, UnsupportedFileType
-from app.deps import get_current_user, get_db
+from app.deps import get_current_user, get_db, require_admin
 from app.models.user import User
 from app.schemas.document import DocumentListOut, DocumentOut
 from app.services import document_service
@@ -26,7 +26,7 @@ MAX_UPLOAD_SIZE = 20 * 1024 * 1024 # 20MB
 async def upload_document(
     file: UploadFile = File(...),
     parser: str | None = Query(None),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ) -> DocumentOut:
     file_bytes = await file.read()
