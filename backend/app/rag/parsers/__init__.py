@@ -2,6 +2,7 @@ from pathlib import Path
 
 from app.rag.parsers.base import BaseParser, ParsedPage
 from app.rag.parsers.md import MdParser
+from app.rag.parsers.opendataloader_parser import OpenDataLoaderPdfParser
 from app.rag.parsers.pdfplumber_parser import PdfplumberParser
 from app.rag.parsers.pypdf_parser import PypdfParser
 from app.rag.parsers.txt import TxtParser
@@ -11,12 +12,13 @@ _PARSERS: dict[str, type] = {
     "pypdf": PypdfParser,
     "pdfplumber": PdfplumberParser,
     "unstructured": UnstructuredParser,
+    "opendataloader-pdf": OpenDataLoaderPdfParser,
     "md": MdParser,
     "txt": TxtParser
 }
 
 _DEFAULT_BY_EXT: dict[str, str] = {
-    ".pdf": "pypdf",
+    ".pdf": "opendataloader-pdf",
     ".md": "md",
     ".txt": "txt",
 }

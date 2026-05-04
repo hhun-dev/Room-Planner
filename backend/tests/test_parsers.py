@@ -8,6 +8,7 @@ from app.rag.parsers import (
     get_parser,
 )
 from app.rag.parsers.md import MdParser
+from app.rag.parsers.opendataloader_parser import OpenDataLoaderPdfParser
 from app.rag.parsers.pdfplumber_parser import PdfplumberParser
 from app.rag.parsers.pypdf_parser import PypdfParser
 from app.rag.parsers.txt import TxtParser
@@ -18,6 +19,7 @@ def test_get_parser_known_names_return_correct_class():
     assert isinstance(get_parser("pypdf"), PypdfParser)
     assert isinstance(get_parser("pdfplumber"), PdfplumberParser)
     assert isinstance(get_parser("unstructured"), UnstructuredParser)
+    assert isinstance(get_parser("opendataloader-pdf"), OpenDataLoaderPdfParser)
     assert isinstance(get_parser("md"), MdParser)
     assert isinstance(get_parser("txt"), TxtParser)
 
@@ -35,12 +37,13 @@ def test_get_parser_unknown_raises_value_error():
 
 def test_get_parser_name_attribute():
     assert get_parser("pypdf").name == "pypdf"
+    assert get_parser("opendataloader-pdf").name == "opendataloader-pdf"
     assert get_parser("md").name == "md"
     assert get_parser("txt").name == "txt"
 
 
 def test_get_default_parser_for_pdf():
-    assert isinstance(get_default_parser_for(Path("sample.pdf")), PypdfParser)
+    assert isinstance(get_default_parser_for(Path("sample.pdf")), OpenDataLoaderPdfParser)
 
 
 def test_get_default_parser_for_md():
@@ -52,7 +55,7 @@ def test_get_default_parser_for_txt():
 
 
 def test_get_default_parser_uppercase_extension():
-    assert isinstance(get_default_parser_for(Path("DOC.PDF")), PypdfParser)
+    assert isinstance(get_default_parser_for(Path("DOC.PDF")), OpenDataLoaderPdfParser)
 
 
 def test_get_default_parser_for_unsupported_raises():

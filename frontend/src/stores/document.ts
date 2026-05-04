@@ -31,10 +31,10 @@ export const useDocumentStore = defineStore('document', () => {
     }
   }
 
-  async function upload(file: File): Promise<DocumentOut> {
+  async function upload(file: File, options?: { useOcr?: boolean }): Promise<DocumentOut> {
     isUploading.value = true
     try {
-      const doc = await documentApi.upload(file)
+      const doc = await documentApi.upload(file, options)
       items.value = [doc, ...items.value]
       return doc
     } finally {

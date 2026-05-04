@@ -19,7 +19,7 @@ from app.rag.parsers import get_parser
 from app.rag.parsers.base import ParsedPage
 
 
-PARSERS_TO_TEST = ["pypdf", "pdfplumber", "unstructured"]
+PARSERS_TO_TEST = ["pypdf", "pdfplumber", "unstructured", "opendataloader-pdf"]
 SAMPLE_TEXT_LEN = 200
 
 
@@ -43,6 +43,8 @@ def count_tables(parser_name: str, pages: list[ParsedPage]) -> int:
             p.metadata.get("element_types", {}).get("Table", 0)
             for p in pages
         )
+    if parser_name == "opendataloader-pdf":
+        return sum(p.metadata.get("table_count", 0) for p in pages)
     return 0
 
 
@@ -94,9 +96,9 @@ def render_markdown(results: list[BenchmarkResult], pdf_name: str) -> str:
         lines.append(r.sample_text or "(empty or error)")
         lines.append("```")
         lines.append("")
-    lines.append("> **Memory caveat**: tracemalloc은 Python heap만 추적합니다. "
-                "pdfplumber/unstructured의 C 확장 메모리는 누락될 수 있어, "
-                "값은 절대 비교가 아닌 **상대 비교**로만 활용하세요.")
+    lines.append("> **Memory caveat**: tracemalloc은 Python heap만 추적합니다.")
+    lines.append("> pdfplumber/unstructured의 C 확장과 opendataloader-pdf의 JVM 힙은 누락됩니다.")
+    lines.append("> opendataloader-pdf 첫 호출은 JVM cold-start 비용 포함 (**상대 비교** 권장).")
     return "\n".join(lines)
 
 

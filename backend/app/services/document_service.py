@@ -7,7 +7,8 @@ from app.core.exceptions import EmptyDocument, UnsupportedFileType
 from app.models.document import Document
 from app.rag.chunker import Chunk, chunk_text
 from app.rag.embedder import embed_texts
-from app.rag.parsers import ParsedPage, get_default_parser_for, get_parser
+from app.rag.parsers import BaseParser, ParsedPage, get_default_parser_for, get_parser
+from app.rag.parsers.opendataloader_parser import OpenDataLoaderPdfParser
 from app.repositories import chunk_repo, document_repo
 
 """MVP, 추후 확장"""
@@ -38,6 +39,7 @@ async def ingest_document(
         filename: str,
         file_bytes: bytes,
         parser_name: str | None,
+        enable_ocr: bool = False,
 ) -> Document:
     ext = Path(filename).suffix.lower()
     if ext not in _SUPPORTED_EXT:
@@ -63,11 +65,13 @@ async def ingest_document(
             tmp_path = Path(tmp_dir) / filename
             tmp_path.write_bytes(file_bytes)
 
-            parser = (
-                get_parser(parser_name)
-                if parser_name
-                else get_default_parser_for(tmp_path)
-            )
+            parser: BaseParser
+            if ext == ".pdf" and parser_name in (None, "opendataloader-pdf"):
+                parser = OpenDataLoaderPdfParser(enable_ocr=enable_ocr)
+            elif parser_name:
+                parser = get_parser(parser_name)
+            else:
+                parser = get_default_parser_for(tmp_path)
 
             pages = parser.parse(tmp_path)
 

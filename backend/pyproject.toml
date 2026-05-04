@@ -31,6 +31,8 @@ dependencies = [
     "pypdf>=4.2,<6.0",
     "pdfplumber>=0.11,<1.0",
     "unstructured[pdf]>=0.15,<1.0",
+    # OCR(hybrid mode)은 별도 venv에 `pip install opendataloader-pdf[hybrid]` 후 hybrid 서버 기동 필요. 자세한 안내는 .env.example 참조.
+    "opendataloader-pdf>=2.4,<3.0",
     "tiktoken>=0.7,<1.0",
     "tenacity>=8.5,<10.0",
 

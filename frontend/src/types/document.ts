@@ -1,7 +1,7 @@
 // 백엔드 schemas/document.py 미러.
 
 export type DocumentStatus = 'pending' | 'processing' | 'ready' | 'failed'
-export type ParserName = 'auto' | 'pypdf' | 'pdfplumber' | 'unstructured'
+export type ParserName = 'auto' | 'pypdf' | 'pdfplumber' | 'unstructured' | 'opendataloader-pdf'
 
 export interface DocumentOut {
   id: number

@@ -10,6 +10,7 @@ const emit = defineEmits<{ 'update:modelValue': [v: boolean] }>()
 const docStore = useDocumentStore()
 const ui = useUiStore()
 const file = ref<File | null>(null)
+const useOcr = ref(false)
 const submitting = ref(false)
 
 function onFileUpdate(v: File | File[] | null | undefined): void {
@@ -22,9 +23,10 @@ async function onSubmit(): Promise<void> {
   if (!file.value || submitting.value) return
   submitting.value = true
   try {
-    await docStore.upload(file.value)
+    await docStore.upload(file.value, { useOcr: useOcr.value })
     ui.pushToast({ message: `${file.value.name} 업로드 완료`, type: 'success' })
     file.value = null
+    useOcr.value = false
     emit('update:modelValue', false)
   } catch (e) {
     ui.pushToast({ message: e instanceof Error ? e.message : '업로드 실패', type: 'error' })
@@ -36,6 +38,7 @@ async function onSubmit(): Promise<void> {
 function close(): void {
   if (submitting.value) return
   file.value = null
+  useOcr.value = false
   emit('update:modelValue', false)
 }
 </script>
@@ -66,6 +69,14 @@ function close(): void {
         >
           업로드 대상: <strong>{{ file.name }}</strong> · {{ formatBytes(file.size) }}
         </p>
+        <v-checkbox
+          v-model="useOcr"
+          label="OCR 사용 (스캔 PDF — 별도 hybrid 서버 기동 필요)"
+          :disabled="submitting"
+          density="compact"
+          hide-details
+          class="mt-2"
+        />
       </v-card-text>
       <v-card-actions class="pa-4 pt-0">
         <v-spacer />

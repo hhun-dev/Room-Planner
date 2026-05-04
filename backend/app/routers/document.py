@@ -26,6 +26,7 @@ MAX_UPLOAD_SIZE = 20 * 1024 * 1024 # 20MB
 async def upload_document(
     file: UploadFile = File(...),
     parser: str | None = Query(None),
+    use_ocr: bool = Query(False),
     user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ) -> DocumentOut:
@@ -43,6 +44,7 @@ async def upload_document(
             filename=file.filename or "untitled",
             file_bytes=file_bytes,
             parser_name=parser,
+            enable_ocr=use_ocr,
         )
 
     except UnsupportedFileType as e:
