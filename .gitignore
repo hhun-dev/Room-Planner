@@ -91,7 +91,7 @@ backend/samples/
 # ===== Claude Code =====
 # Local-only permission settings (per-developer)
 .claude/settings.local.json
-claude.local.md
+
 # ===== Project docs (temporarily excluded per user request) =====
 # Note: includes docs/ARCHITECTURE.md, DEVELOPMENT_PLAN.md, history/ etc.
 # Re-evaluate before deploying to public repo.
