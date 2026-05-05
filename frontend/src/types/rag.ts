@@ -1,5 +1,6 @@
 // 백엔드 schemas/rag.py 미러. 1 source of truth = RagDocumentSummary.
-// 3탭(청킹/파싱/임베딩)은 같은 row 를 다른 컬럼 subset 으로 표시.
+// 청킹/파싱/임베딩 탭은 모든 문서의 데이터를 평탄화한 row 단위 테이블이고,
+// store 가 cache 를 합쳐 ChunkRow / PageRow / EmbeddingRow 형태로 만들어 준다.
 
 export type RagTabKey = 'chunk' | 'parsing' | 'embedding'
 
@@ -57,4 +58,16 @@ export interface EmbeddingSampleOut {
 
 export interface EmbeddingDetailOut {
   samples: EmbeddingSampleOut[]
+}
+
+// store 가 만들어 주는 평탄화 row 타입. 외래 식별자(document_id) 를 같이 들고 있어
+// 어떤 문서에서 나온 데이터인지 한 줄에서 바로 확인할 수 있다.
+export interface ChunkRow extends ChunkOut {
+  document_id: number
+}
+export interface PageRow extends PageOut {
+  document_id: number
+}
+export interface EmbeddingRow extends EmbeddingSampleOut {
+  document_id: number
 }

@@ -6,7 +6,6 @@ import { useChatStore } from '@/stores/chat'
 import { useUiStore } from '@/stores/ui'
 import { useAuthStore } from '@/stores/auth'
 import { useInfiniteScroll } from '@/composables/useInfiniteScroll'
-import { useDocumentStats } from '@/composables/useDocumentStats'
 import ChatSessionListItem from '@/components/chat/ChatSessionListItem.vue'
 import { DAILY_CALL_LIMIT } from '@/utils/constants'
 
@@ -15,7 +14,6 @@ const ui = useUiStore()
 const auth = useAuthStore()
 const router = useRouter()
 const { smAndDown: isMobile } = useDisplay()
-const stats = useDocumentStats()
 const sentinel = ref<HTMLElement | null>(null)
 
 const NAV = [
@@ -79,12 +77,13 @@ function onLogout(): void {
     tag="aside"
     @update:model-value="(v: boolean) => isMobile && ui.toggleMobileNav(v)"
   >
-    <div class="d-flex align-center justify-space-between pe-2 ps-1 py-2">
-      <!-- 로고 클릭 시 메인 채팅 화면으로 이동. v-btn 으로 hover/focus 처리. -->
+    <div class="d-flex align-center">
+      <!-- 로고 클릭 시 메인 채팅 화면으로 이동. flex-grow-1 + rounded-0 로 sidebar 폭을 채운다. -->
       <v-btn
         to="/chat"
         variant="text"
-        class="text-subtitle-1 font-weight-bold text-none"
+        height="56"
+        class="text-subtitle-1 font-weight-bold text-none flex-grow-1 rounded-0"
         aria-label="홈으로 이동"
       >
         Room Planner
@@ -94,42 +93,28 @@ function onLogout(): void {
         icon="mdi-close"
         variant="text"
         size="small"
+        class="me-2"
         aria-label="메뉴 닫기"
         @click="ui.toggleMobileNav(false)"
       />
     </div>
     <v-divider />
 
-    <div class="d-flex ga-2 px-4 py-3 flex-wrap">
-      <v-chip
-        size="small"
-        prepend-icon="mdi-puzzle-edit-outline"
-        :color="stats.processingCount.value > 0 ? 'secondary' : undefined"
-      >
-        Chunking {{ stats.processingCount.value }}
-      </v-chip>
-      <v-chip
-        size="small"
-        prepend-icon="mdi-vector-circle"
-        :color="stats.readyCount.value > 0 ? 'primary' : undefined"
-      >
-        Embedding {{ stats.readyCount.value }}
-      </v-chip>
-    </div>
     <v-divider />
 
-    <v-list
-      nav
-      density="comfortable"
-    >
-      <v-list-item
+    <!-- 채팅 / RAG 를 가로 segmented 버튼으로 나열. flex-grow-1 로 폭을 동일하게 분배. -->
+    <div class="d-flex ga-2 px-2 py-2">
+      <v-btn
         v-for="item in NAV"
         :key="item.to"
         :to="item.to"
         :prepend-icon="item.icon"
-        :title="item.label"
-      />
-    </v-list>
+        variant="tonal"
+        class="flex-grow-1 text-none"
+      >
+        {{ item.label }}
+      </v-btn>
+    </div>
     <v-divider />
 
     <div class="pa-3">

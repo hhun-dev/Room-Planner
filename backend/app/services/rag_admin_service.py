@@ -12,7 +12,7 @@ from app.schemas.rag import (
     RagDocumentSummary,
 )
 
-EMBEDDING_PREVIEW_DIM = 8
+EMBEDDING_PREVIEW_DIM = 16
 
 
 async def list_document_summaries(

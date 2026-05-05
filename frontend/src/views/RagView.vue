@@ -42,23 +42,31 @@ watch(
 )
 
 onMounted(async () => {
-  // 두 스토어 데이터를 동시 로드. 한쪽이 실패해도 다른 쪽은 보이도록 각자 catch.
-  const tasks: Promise<void>[] = []
+  // 1) 문서 + RAG 문서 메타를 동시 로드. 한쪽이 실패해도 다른 쪽은 보이도록 각자 catch.
+  const metaTasks: Promise<void>[] = []
   if (doc.items.length === 0) {
-    tasks.push(
+    metaTasks.push(
       doc.fetchAll().catch((e) => {
         ui.pushToast({ message: e instanceof Error ? e.message : '문서 로드 실패', type: 'error' })
       }),
     )
   }
   if (rag.documents.length === 0) {
-    tasks.push(
+    metaTasks.push(
       rag.fetchDocuments().catch((e) => {
         ui.pushToast({ message: e instanceof Error ? e.message : 'RAG 결과 로드 실패', type: 'error' })
       }),
     )
   }
-  await Promise.all(tasks)
+  await Promise.all(metaTasks)
+
+  // 2) documents 가 채워진 뒤 청크/페이지/임베딩 데이터를 일괄 fetch 해 평탄화 테이블에 표시.
+  //    fetchAll* 내부가 allSettled 라 한 문서 실패가 나머지를 막지 않는다.
+  await Promise.all([
+    rag.fetchAllChunks(),
+    rag.fetchAllParsing(),
+    rag.fetchAllEmbedding(),
+  ])
 })
 </script>
 
@@ -136,26 +144,17 @@ onMounted(async () => {
       </v-window-item>
       <v-window-item value="chunk">
         <v-card border>
-          <ChunkResultTable
-            :items="rag.documents"
-            :loading="rag.isLoading"
-          />
+          <ChunkResultTable />
         </v-card>
       </v-window-item>
       <v-window-item value="parsing">
         <v-card border>
-          <ParsingResultTable
-            :items="rag.documents"
-            :loading="rag.isLoading"
-          />
+          <ParsingResultTable />
         </v-card>
       </v-window-item>
       <v-window-item value="embedding">
         <v-card border>
-          <EmbeddingResultTable
-            :items="rag.documents"
-            :loading="rag.isLoading"
-          />
+          <EmbeddingResultTable />
         </v-card>
       </v-window-item>
     </v-window>

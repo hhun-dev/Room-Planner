@@ -3,7 +3,7 @@
 export const GRID_SIZE = 10 as const
 export const DAILY_CALL_LIMIT = 10 as const
 export const PAGE_SIZE = 20 as const
-export const CHUNK_PREVIEW_DIMS = 8 as const
+export const CHUNK_PREVIEW_DIMS = 16 as const
 export const EMBEDDING_DIM = 1536 as const
 
 export const STORAGE_KEYS = {

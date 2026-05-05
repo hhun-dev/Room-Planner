@@ -55,7 +55,7 @@ class ParsingDetailOut(BaseModel):
 
 class EmbeddingSampleOut(BaseModel):
     chunk_id: int
-    preview_vector: list[float]  # 앞 8차원
+    preview_vector: list[float]  # 앞 16차원
     dim: int  # 실제 차원 (1536)
 
 
