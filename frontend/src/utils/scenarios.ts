@@ -14,8 +14,6 @@ export const SCENARIO_CATEGORIES: ScenarioCategory[] = [
     description: '하나의 문서·페이지에서 수치를 정확히 뽑아내는지',
     icon: 'mdi-target',
     questions: [
-      '오픈 오피스에서 책상 사이 최소 간격은 얼마인가요?',
-      '다이닝 의자끼리 적정 간격은 얼마인가요?',
       'KS 규격에 따른 사무용 의자 좌면 높이 최하·최상 기준은?',
       '스매치가 정리한 사무실 책상 배치 유형 4가지는?',
     ],
