@@ -12,10 +12,10 @@ defineEmits<{ remove: [id: number] }>()
 
 const headers = [
   { title: '제목', key: 'title', sortable: true },
-  { title: '파일 크기', key: 'file_size', sortable: true, align: 'end' as const },
-  { title: '파서', key: 'parser_used', sortable: true },
+  { title: '형식', key: 'source_type', sortable: true },
+  { title: '파일 크기', key: 'byte_size', sortable: true, align: 'end' as const },
+  { title: '파서', key: 'used_parser', sortable: true },
   { title: '페이지', key: 'page_count', sortable: true, align: 'end' as const },
-  { title: '청크', key: 'chunk_count', sortable: true, align: 'end' as const },
   { title: '상태', key: 'status', sortable: true },
   { title: '업로드', key: 'created_at', sortable: true },
   { title: '', key: 'actions', sortable: false, align: 'end' as const },
@@ -32,15 +32,20 @@ const headers = [
     hover
   >
     <template #item.title="{ item }">
-      <div class="d-flex flex-column py-2">
-        <span class="font-weight-medium">{{ truncate(item.title, 40) }}</span>
-        <span class="text-caption text-medium-emphasis">{{ truncate(item.filename, 50) }}</span>
-      </div>
+      <span class="font-weight-medium">{{ truncate(item.title, 50) }}</span>
     </template>
-    <template #item.file_size="{ value }">
+    <template #item.source_type="{ value }">
+      <v-chip
+        size="x-small"
+        variant="outlined"
+      >
+        {{ value }}
+      </v-chip>
+    </template>
+    <template #item.byte_size="{ value }">
       {{ formatBytes(value as number) }}
     </template>
-    <template #item.parser_used="{ value }">
+    <template #item.used_parser="{ value }">
       <v-chip
         v-if="value"
         size="x-small"
@@ -54,13 +59,6 @@ const headers = [
       >—</span>
     </template>
     <template #item.page_count="{ value }">
-      <span v-if="value !== null">{{ value }}</span>
-      <span
-        v-else
-        class="text-medium-emphasis"
-      >—</span>
-    </template>
-    <template #item.chunk_count="{ value }">
       <span v-if="value !== null">{{ value }}</span>
       <span
         v-else
