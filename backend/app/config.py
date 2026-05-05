@@ -34,7 +34,11 @@ class Settings(BaseSettings):
     chunk_size_tokens: int = 800
     chunk_overlap_tokens: int = 120
     retrieval_top_k: int = 20
-    rerank_top_n: int = 5   
+    rerank_top_n: int = 5
+
+    # RAG 응답 생성용 시스템 프롬프트. {context} 자리표시자가 LLM 호출 시점에 retrieved chunks 로 치환된다.
+    # 코드에 박지 않고 .env 로 분리해 PR 등 git history 에 prompt 텍스트가 노출되지 않도록 한다.
+    system_prompt: str
 
     @property
     def cors_origin(self) -> list[str]:
