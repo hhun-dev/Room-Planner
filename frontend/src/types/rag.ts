@@ -1,68 +1,62 @@
-// 백엔드 "RAG 결과 관리" 탭 응답 형상. 하이브리드 C 결정(요약 테이블 + 행 클릭 drawer).
-// 백엔드는 M4 이후 이 형상을 schemas/rag.py에 반영.
-
-import type { DocumentChunkOut } from './document'
+// 백엔드 schemas/rag.py 미러. 1 source of truth = RagDocumentSummary.
+// 3탭(청킹/파싱/임베딩)은 같은 row 를 다른 컬럼 subset 으로 표시.
 
 export type RagTabKey = 'chunk' | 'parsing' | 'embedding'
 
-export interface ChunkRowOut {
+export interface RagDocumentSummary {
   document_id: number
   document_title: string
+  source_type: 'pdf' | 'md' | 'txt'
+  status: 'pending' | 'processing' | 'ready' | 'failed'
+  used_parser: string | null
+  byte_size: number
+  page_count: number | null
   chunk_count: number
-  avg_tokens: number
   total_tokens: number
-  duration_ms: number
-  created_at: string
-}
-
-export interface ParsingRowOut {
-  document_id: number
-  document_title: string
-  parser_used: string
-  page_count: number
+  avg_tokens: number
   table_count: number
-  warning_count: number
-  duration_ms: number
   created_at: string
 }
 
-export interface EmbeddingRowOut {
-  document_id: number
-  document_title: string
-  chunk_count: number
-  tokens_embedded: number
-  model: string
-  cost_usd: number
-  duration_ms: number
-  created_at: string
+export interface RagDocumentListOut {
+  items: RagDocumentSummary[]
 }
 
-export interface ChunkDetail {
-  chunks: DocumentChunkOut[]
+export interface ChunkOut {
+  id: number
+  chunk_index: number
+  content: string
+  token_count: number
+  page_number: number | null
 }
 
-export interface ParsingPage {
+export interface ChunkDetailOut {
+  chunks: ChunkOut[]
+}
+
+export interface PageOut {
   page_number: number
   extracted_text: string
-  has_table: boolean
-  warnings: string[]
+  char_count: number
+  table_count: number
+  has_ocr: boolean
 }
 
-export interface ParsingDetail {
-  pages: ParsingPage[]
+export interface ParsingDetailOut {
+  pages: PageOut[]
 }
 
-export interface EmbeddingSample {
+export interface EmbeddingSampleOut {
   chunk_id: number
-  preview_vector: number[]   // 앞 8차원만
-  dim: number                 // 실제 차원(1536)
+  preview_vector: number[]
+  dim: number
 }
 
-export interface EmbeddingDetail {
-  samples: EmbeddingSample[]
+export interface EmbeddingDetailOut {
+  samples: EmbeddingSampleOut[]
 }
 
 export type DetailPayload =
-  | { type: 'chunk'; id: number; data: ChunkDetail }
-  | { type: 'parsing'; id: number; data: ParsingDetail }
-  | { type: 'embedding'; id: number; data: EmbeddingDetail }
+  | { type: 'chunk'; documentId: number; data: ChunkDetailOut }
+  | { type: 'parsing'; documentId: number; data: ParsingDetailOut }
+  | { type: 'embedding'; documentId: number; data: EmbeddingDetailOut }

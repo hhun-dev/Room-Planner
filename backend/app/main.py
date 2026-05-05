@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.core.logging import setup_logging
 
-from app.routers import admin, auth, users, document, rag
+from app.routers import admin, auth, users, document, rag, rag_admin
 
 setup_logging()
 settings =  get_settings()
@@ -28,6 +28,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(document.router)
 app.include_router(rag.router)
+app.include_router(rag_admin.router)
 app.include_router(admin.router)
 
 @app.get("/")

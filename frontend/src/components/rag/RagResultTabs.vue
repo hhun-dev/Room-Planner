@@ -1,10 +1,5 @@
 <script setup lang="ts">
-import type {
-  ChunkRowOut,
-  EmbeddingRowOut,
-  ParsingRowOut,
-  RagTabKey,
-} from '@/types/rag'
+import type { RagDocumentSummary, RagTabKey } from '@/types/rag'
 import ChunkResultTable from './ChunkResultTable.vue'
 import ParsingResultTable from './ParsingResultTable.vue'
 import EmbeddingResultTable from './EmbeddingResultTable.vue'
@@ -12,10 +7,8 @@ import EmbeddingResultTable from './EmbeddingResultTable.vue'
 const activeTab = defineModel<RagTabKey>({ required: true })
 
 defineProps<{
-  chunks: ChunkRowOut[]
-  parsings: ParsingRowOut[]
-  embeddings: EmbeddingRowOut[]
-  isLoading: Record<RagTabKey, boolean>
+  documents: RagDocumentSummary[]
+  isLoading: boolean
 }>()
 
 defineEmits<{ select: [type: RagTabKey, id: number] }>()
@@ -51,8 +44,8 @@ defineEmits<{ select: [type: RagTabKey, id: number] }>()
     <v-window-item value="chunk">
       <v-card border>
         <ChunkResultTable
-          :items="chunks"
-          :loading="isLoading.chunk"
+          :items="documents"
+          :loading="isLoading"
           @select="(id: number) => $emit('select', 'chunk', id)"
         />
       </v-card>
@@ -60,8 +53,8 @@ defineEmits<{ select: [type: RagTabKey, id: number] }>()
     <v-window-item value="parsing">
       <v-card border>
         <ParsingResultTable
-          :items="parsings"
-          :loading="isLoading.parsing"
+          :items="documents"
+          :loading="isLoading"
           @select="(id: number) => $emit('select', 'parsing', id)"
         />
       </v-card>
@@ -69,8 +62,8 @@ defineEmits<{ select: [type: RagTabKey, id: number] }>()
     <v-window-item value="embedding">
       <v-card border>
         <EmbeddingResultTable
-          :items="embeddings"
-          :loading="isLoading.embedding"
+          :items="documents"
+          :loading="isLoading"
           @select="(id: number) => $emit('select', 'embedding', id)"
         />
       </v-card>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ChunkRowOut } from '@/types/rag'
+import type { RagDocumentSummary } from '@/types/rag'
 import { formatKoreanDate, formatNumber, truncate } from '@/utils/format'
 
-defineProps<{ items: ChunkRowOut[]; loading: boolean }>()
+defineProps<{ items: RagDocumentSummary[]; loading: boolean }>()
 
 const emit = defineEmits<{ select: [id: number] }>()
 
@@ -11,11 +11,10 @@ const headers = [
   { title: '청크 수', key: 'chunk_count', sortable: true, align: 'end' as const },
   { title: '평균 토큰', key: 'avg_tokens', sortable: true, align: 'end' as const },
   { title: '총 토큰', key: 'total_tokens', sortable: true, align: 'end' as const },
-  { title: '소요 (ms)', key: 'duration_ms', sortable: true, align: 'end' as const },
   { title: '일자', key: 'created_at', sortable: true },
 ]
 
-function onRowClick(_e: unknown, ctx: { item: ChunkRowOut }): void {
+function onRowClick(_e: unknown, ctx: { item: RagDocumentSummary }): void {
   emit('select', ctx.item.document_id)
 }
 </script>
@@ -39,9 +38,6 @@ function onRowClick(_e: unknown, ctx: { item: ChunkRowOut }): void {
       {{ formatNumber(value as number) }}
     </template>
     <template #item.total_tokens="{ value }">
-      {{ formatNumber(value as number) }}
-    </template>
-    <template #item.duration_ms="{ value }">
       {{ formatNumber(value as number) }}
     </template>
     <template #item.created_at="{ value }">

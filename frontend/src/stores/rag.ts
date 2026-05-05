@@ -1,68 +1,38 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type {
-  ChunkRowOut,
-  DetailPayload,
-  EmbeddingRowOut,
-  ParsingRowOut,
-  RagTabKey,
-} from '@/types/rag'
-import {
-  mockChunkRows,
-  mockParsingRows,
-  mockEmbeddingRows,
-  mockChunkDetail,
-  mockParsingDetail,
-  mockEmbeddingDetail,
-} from '@/types/mock/rag'
+import type { DetailPayload, RagDocumentSummary, RagTabKey } from '@/types/rag'
+import { ragApi } from '@/api/rag'
 
-// 백엔드 미구현 — 항상 mock 데이터 사용. SideBar mock chip + 페이지 alert로 명시.
+// 3탭이 같은 documents 데이터를 다른 컬럼 조합으로 표시 — array 1개로 충분.
 export const useRagStore = defineStore('rag', () => {
-  const chunks = ref<ChunkRowOut[]>([])
-  const parsings = ref<ParsingRowOut[]>([])
-  const embeddings = ref<EmbeddingRowOut[]>([])
-  const isLoading = ref<Record<RagTabKey, boolean>>({ chunk: false, parsing: false, embedding: false })
+  const documents = ref<RagDocumentSummary[]>([])
+  const isLoading = ref(false)
   const detailOpen = ref(false)
   const detailLoading = ref(false)
   const detailPayload = ref<DetailPayload | null>(null)
 
-  async function fetchChunks(): Promise<void> {
-    isLoading.value.chunk = true
+  async function fetchDocuments(): Promise<void> {
+    isLoading.value = true
     try {
-      chunks.value = mockChunkRows
+      documents.value = await ragApi.listDocuments()
     } finally {
-      isLoading.value.chunk = false
+      isLoading.value = false
     }
   }
 
-  async function fetchParsings(): Promise<void> {
-    isLoading.value.parsing = true
-    try {
-      parsings.value = mockParsingRows
-    } finally {
-      isLoading.value.parsing = false
-    }
-  }
-
-  async function fetchEmbeddings(): Promise<void> {
-    isLoading.value.embedding = true
-    try {
-      embeddings.value = mockEmbeddingRows
-    } finally {
-      isLoading.value.embedding = false
-    }
-  }
-
-  async function openDetail(type: RagTabKey, id: number): Promise<void> {
+  async function openDetail(type: RagTabKey, documentId: number): Promise<void> {
     detailOpen.value = true
     detailLoading.value = true
     try {
       if (type === 'chunk') {
-        detailPayload.value = { type, id, data: mockChunkDetail(id) }
+        const data = await ragApi.getChunks(documentId)
+        detailPayload.value = { type, documentId, data }
       } else if (type === 'parsing') {
-        detailPayload.value = { type, id, data: mockParsingDetail(id) }
+        const data = await ragApi.getParsing(documentId)
+        detailPayload.value = { type, documentId, data }
       } else {
-        detailPayload.value = { type, id, data: mockEmbeddingDetail(id) }
+        const data = await ragApi.getEmbedding(documentId)
+        detailPayload.value = { type, documentId, data }
       }
     } finally {
       detailLoading.value = false
@@ -75,16 +45,12 @@ export const useRagStore = defineStore('rag', () => {
   }
 
   return {
-    chunks,
-    parsings,
-    embeddings,
+    documents,
     isLoading,
     detailOpen,
     detailLoading,
     detailPayload,
-    fetchChunks,
-    fetchParsings,
-    fetchEmbeddings,
+    fetchDocuments,
     openDetail,
     closeDetail,
   }

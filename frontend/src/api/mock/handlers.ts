@@ -1,6 +1,5 @@
 import type { ApiError } from '../../types/common'
 import type { ChatSessionOut, LLMProvider } from '../../types/chat'
-import type { DocumentOut, DocumentStatus, ParserName } from '../../types/document'
 import type { FeedbackIn } from '../../types/evaluation'
 import type { LayoutIn } from '../../types/room'
 
@@ -8,15 +7,6 @@ import {
   mockSessions,
   mockMessagesBySession,
 } from '../../types/mock/chat'
-import { mockDocuments } from '../../types/mock/document'
-import {
-  mockChunkRows,
-  mockParsingRows,
-  mockEmbeddingRows,
-  mockChunkDetail,
-  mockParsingDetail,
-  mockEmbeddingDetail,
-} from '../../types/mock/rag'
 import { mockFeedbacks, mockRagQuality } from '../../types/mock/evaluation'
 import { mockRooms } from '../../types/mock/room'
 import {
@@ -152,69 +142,6 @@ export const mockHandlers: MockHandler[] = [
       const id = Number(match[1])
       return { items: mockMessagesBySession[id] ?? [] }
     },
-  },
-
-  // ===== Documents =====
-  {
-    method: 'GET',
-    pattern: /^\/documents$/,
-    handler: async () => mockDocuments,
-  },
-  {
-    method: 'POST',
-    pattern: /^\/documents$/,
-    handler: async (req) => {
-      let filename = 'uploaded.pdf'
-      let size = 1_000_000
-      if (req.body instanceof FormData) {
-        const f = req.body.get('file')
-        if (f instanceof File) {
-          filename = f.name
-          size = f.size
-        }
-      }
-      const doc: DocumentOut = {
-        id: 900 + Math.floor(Date.now() % 10_000),
-        uploaded_by_user_id: 1,
-        filename,
-        title: filename.replace(/\.[^.]+$/, ''),
-        file_size: size,
-        mime_type: 'application/pdf',
-        parser_used: null as ParserName | null,
-        status: 'pending' as DocumentStatus,
-        error_message: null,
-        page_count: null,
-        chunk_count: null,
-        created_at: new Date().toISOString(),
-        updated_at: null,
-      }
-      return doc
-    },
-  },
-  {
-    method: 'DELETE',
-    pattern: /^\/documents\/(\d+)$/,
-    handler: async () => undefined,
-  },
-
-  // ===== RAG =====
-  { method: 'GET', pattern: /^\/rag\/chunks$/, handler: async () => ({ items: mockChunkRows }) },
-  { method: 'GET', pattern: /^\/rag\/parsings$/, handler: async () => ({ items: mockParsingRows }) },
-  { method: 'GET', pattern: /^\/rag\/embeddings$/, handler: async () => ({ items: mockEmbeddingRows }) },
-  {
-    method: 'GET',
-    pattern: /^\/rag\/chunks\/(\d+)\/detail$/,
-    handler: async (_r, m) => mockChunkDetail(Number(m[1])),
-  },
-  {
-    method: 'GET',
-    pattern: /^\/rag\/parsings\/(\d+)\/detail$/,
-    handler: async (_r, m) => mockParsingDetail(Number(m[1])),
-  },
-  {
-    method: 'GET',
-    pattern: /^\/rag\/embeddings\/(\d+)\/detail$/,
-    handler: async (_r, m) => mockEmbeddingDetail(Number(m[1])),
   },
 
   // ===== Evaluation =====

@@ -8,9 +8,9 @@ const rag = useRagStore()
 const title = computed<string>(() => {
   const p = rag.detailPayload as DetailPayload | null
   if (!p) return '상세'
-  if (p.type === 'chunk') return `청킹 상세 · 문서 #${p.id}`
-  if (p.type === 'parsing') return `파싱 상세 · 문서 #${p.id}`
-  return `임베딩 상세 · 문서 #${p.id}`
+  if (p.type === 'chunk') return `청킹 상세 · 문서 #${p.documentId}`
+  if (p.type === 'parsing') return `파싱 상세 · 문서 #${p.documentId}`
+  return `임베딩 상세 · 문서 #${p.documentId}`
 })
 
 function onUpdate(v: boolean): void {
@@ -50,6 +50,14 @@ function onUpdate(v: boolean): void {
 
       <template v-else-if="rag.detailPayload">
         <template v-if="rag.detailPayload.type === 'chunk'">
+          <v-alert
+            v-if="rag.detailPayload.data.chunks.length === 0"
+            type="info"
+            variant="tonal"
+            density="compact"
+          >
+            청킹된 데이터가 없습니다.
+          </v-alert>
           <v-card
             v-for="c in rag.detailPayload.data.chunks"
             :key="c.id"
@@ -75,6 +83,14 @@ function onUpdate(v: boolean): void {
         </template>
 
         <template v-else-if="rag.detailPayload.type === 'parsing'">
+          <v-alert
+            v-if="rag.detailPayload.data.pages.length === 0"
+            type="info"
+            variant="tonal"
+            density="compact"
+          >
+            파싱된 페이지가 없습니다.
+          </v-alert>
           <v-card
             v-for="p in rag.detailPayload.data.pages"
             :key="p.page_number"
@@ -91,21 +107,20 @@ function onUpdate(v: boolean): void {
               </v-chip>
               <div class="d-flex ga-1 flex-wrap">
                 <v-chip
-                  v-if="p.has_table"
+                  v-if="p.table_count > 0"
                   size="x-small"
                   color="info"
                   variant="tonal"
                 >
-                  표 있음
+                  표 {{ p.table_count }}
                 </v-chip>
                 <v-chip
-                  v-for="w in p.warnings"
-                  :key="w"
+                  v-if="p.has_ocr"
                   size="x-small"
                   color="warning"
                   variant="tonal"
                 >
-                  {{ w }}
+                  OCR
                 </v-chip>
               </div>
             </div>
@@ -116,26 +131,36 @@ function onUpdate(v: boolean): void {
         </template>
 
         <template v-else>
-          <p class="text-body-2 text-medium-emphasis mb-3">
-            앞 8차원만 미리보기 (실제 차원: {{ rag.detailPayload.data.samples[0]?.dim ?? 1536 }})
-          </p>
-          <v-card
-            v-for="s in rag.detailPayload.data.samples"
-            :key="s.chunk_id"
-            class="mb-2 pa-3"
+          <v-alert
+            v-if="rag.detailPayload.data.samples.length === 0"
+            type="info"
             variant="tonal"
-            border
+            density="compact"
           >
-            <div class="d-flex align-center mb-2">
-              <v-chip
-                size="x-small"
-                variant="outlined"
-              >
-                chunk {{ s.chunk_id }}
-              </v-chip>
-            </div>
-            <code class="text-caption text-pre d-block">[{{ s.preview_vector.join(', ') }}, …]</code>
-          </v-card>
+            임베딩 샘플이 없습니다.
+          </v-alert>
+          <template v-else>
+            <p class="text-body-2 text-medium-emphasis mb-3">
+              앞 8차원만 미리보기 (실제 차원: {{ rag.detailPayload.data.samples[0]?.dim ?? 1536 }})
+            </p>
+            <v-card
+              v-for="s in rag.detailPayload.data.samples"
+              :key="s.chunk_id"
+              class="mb-2 pa-3"
+              variant="tonal"
+              border
+            >
+              <div class="d-flex align-center mb-2">
+                <v-chip
+                  size="x-small"
+                  variant="outlined"
+                >
+                  chunk {{ s.chunk_id }}
+                </v-chip>
+              </div>
+              <code class="text-caption text-pre d-block">[{{ s.preview_vector.join(', ') }}, …]</code>
+            </v-card>
+          </template>
         </template>
       </template>
     </div>

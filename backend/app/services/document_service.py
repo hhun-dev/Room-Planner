@@ -9,7 +9,7 @@ from app.rag.chunker import Chunk, chunk_text
 from app.rag.embedder import embed_texts
 from app.rag.parsers import BaseParser, ParsedPage, get_default_parser_for, get_parser
 from app.rag.parsers.opendataloader_parser import OpenDataLoaderPdfParser
-from app.repositories import chunk_repo, document_repo
+from app.repositories import chunk_repo, document_repo, page_repo
 
 """MVP, 추후 확장"""
 _SUPPORTED_EXT = {".pdf", ".md", ".txt"}
@@ -77,7 +77,10 @@ async def ingest_document(
 
         if not pages:
             raise EmptyDocument("문서에서 텍스트를 추출하지 못했습니다.")
-        
+
+        # 파싱 산출물 저장 — chunking 이전 원본 텍스트 + 페이지별 메타.
+        await page_repo.bulk_create_pages(db, document_id=doc.id, pages=pages)
+
         chunks = _chunk_all_pages(pages)
         if not chunks:
             raise EmptyDocument("청킹 후 남은 텍스트가 없습니다.")
