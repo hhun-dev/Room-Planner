@@ -5,13 +5,12 @@ import { useAuthStore } from '@/stores/auth'
 import { useDocumentStore } from '@/stores/document'
 import { useRagStore } from '@/stores/rag'
 import { useUiStore } from '@/stores/ui'
-import type { RagTabKey, RagViewTab } from '@/types/rag'
+import type { RagViewTab } from '@/types/rag'
 import DocumentTable from '@/components/document/DocumentTable.vue'
 import DocumentUploadDialog from '@/components/document/DocumentUploadDialog.vue'
 import ChunkResultTable from '@/components/rag/ChunkResultTable.vue'
 import ParsingResultTable from '@/components/rag/ParsingResultTable.vue'
 import EmbeddingResultTable from '@/components/rag/EmbeddingResultTable.vue'
-import RagDetailDrawer from '@/components/rag/RagDetailDrawer.vue'
 
 const auth = useAuthStore()
 const doc = useDocumentStore()
@@ -61,14 +60,6 @@ onMounted(async () => {
   }
   await Promise.all(tasks)
 })
-
-async function onSelectDetail(type: RagTabKey, id: number): Promise<void> {
-  try {
-    await rag.openDetail(type, id)
-  } catch (e) {
-    ui.pushToast({ message: e instanceof Error ? e.message : '상세 로드 실패', type: 'error' })
-  }
-}
 </script>
 
 <template>
@@ -148,7 +139,6 @@ async function onSelectDetail(type: RagTabKey, id: number): Promise<void> {
           <ChunkResultTable
             :items="rag.documents"
             :loading="rag.isLoading"
-            @select="(id: number) => onSelectDetail('chunk', id)"
           />
         </v-card>
       </v-window-item>
@@ -157,7 +147,6 @@ async function onSelectDetail(type: RagTabKey, id: number): Promise<void> {
           <ParsingResultTable
             :items="rag.documents"
             :loading="rag.isLoading"
-            @select="(id: number) => onSelectDetail('parsing', id)"
           />
         </v-card>
       </v-window-item>
@@ -166,7 +155,6 @@ async function onSelectDetail(type: RagTabKey, id: number): Promise<void> {
           <EmbeddingResultTable
             :items="rag.documents"
             :loading="rag.isLoading"
-            @select="(id: number) => onSelectDetail('embedding', id)"
           />
         </v-card>
       </v-window-item>
@@ -177,5 +165,4 @@ async function onSelectDetail(type: RagTabKey, id: number): Promise<void> {
     v-if="auth.isAdmin"
     v-model="uploadOpen"
   />
-  <RagDetailDrawer />
 </template>

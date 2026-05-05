@@ -20,7 +20,7 @@ watch(() => chat.currentSessionId, () => { void scrollToBottom() })
 <template>
   <div
     ref="listRef"
-    class="message-list px-4 py-3"
+    class="message-list px-4 py-12"
     aria-live="polite"
     aria-label="대화 내역"
   >
@@ -89,14 +89,18 @@ watch(() => chat.currentSessionId, () => { void scrollToBottom() })
   min-height: 0;
   overflow-y: auto;
 }
-.bubble { max-width: 80%; }
+.bubble { max-width: 80%; min-width: 0; }
 /* 스트리밍 중 임시 말풍선 — ChatMessageBubble 의 assistant 스타일과 일치시킨다. */
 .bubble-assistant {
   background-color: #1f1f23 !important;
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: #f1f3f5;
 }
-.text-pre { white-space: pre-wrap; color: #f1f3f5; }
+.text-pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #f1f3f5;
+}
 .msg-list-enter-active,
 .msg-list-leave-active {
   transition: all 200ms ease-out;

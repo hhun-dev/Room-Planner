@@ -79,8 +79,16 @@ function onLogout(): void {
     tag="aside"
     @update:model-value="(v: boolean) => isMobile && ui.toggleMobileNav(v)"
   >
-    <div class="d-flex align-center justify-space-between px-4 py-3">
-      <span class="text-subtitle-1 font-weight-bold">Room Planner</span>
+    <div class="d-flex align-center justify-space-between pe-2 ps-1 py-2">
+      <!-- 로고 클릭 시 메인 채팅 화면으로 이동. v-btn 으로 hover/focus 처리. -->
+      <v-btn
+        to="/chat"
+        variant="text"
+        class="text-subtitle-1 font-weight-bold text-none"
+        aria-label="홈으로 이동"
+      >
+        Room Planner
+      </v-btn>
       <v-btn
         v-if="isMobile"
         icon="mdi-close"
@@ -163,10 +171,10 @@ function onLogout(): void {
         indeterminate
         size="24"
       />
-      <span
+      <!-- <span
         v-else-if="!chat.hasMoreSessions && chat.sessions.length > 0"
         class="text-caption text-medium-emphasis"
-      >— 더 이상 표시할 데이터가 없습니다. —</span>
+      >— 더 이상 표시할 데이터가 없습니다. —</span> -->
     </div>
 
     <template #append>

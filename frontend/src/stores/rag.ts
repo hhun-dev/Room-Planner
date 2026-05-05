@@ -1,15 +1,33 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { DetailPayload, RagDocumentSummary, RagTabKey } from '@/types/rag'
+import type {
+  ChunkDetailOut,
+  EmbeddingDetailOut,
+  ParsingDetailOut,
+  RagDocumentSummary,
+  RagTabKey,
+} from '@/types/rag'
 import { ragApi } from '@/api/rag'
 
-// 3탭이 같은 documents 데이터를 다른 컬럼 조합으로 표시 — array 1개로 충분.
+// 탭별로 같은 documents 목록을 다른 컬럼으로 표시. 행을 펼치면 해당 문서의 청크/페이지/임베딩
+// 데이터를 lazy fetch 하고 메모리에 캐시한다 (탭 전환·재펼침 시 재요청 방지).
 export const useRagStore = defineStore('rag', () => {
   const documents = ref<RagDocumentSummary[]>([])
   const isLoading = ref(false)
-  const detailOpen = ref(false)
-  const detailLoading = ref(false)
-  const detailPayload = ref<DetailPayload | null>(null)
+
+  const chunkCache = ref(new Map<number, ChunkDetailOut>())
+  const parsingCache = ref(new Map<number, ParsingDetailOut>())
+  const embeddingCache = ref(new Map<number, EmbeddingDetailOut>())
+  // type+id 조합을 key 로 in-flight 상태 추적. 같은 행을 두 번 펼쳐도 중복 요청을 막는다.
+  const loadingKeys = ref(new Set<string>())
+
+  function loadKey(type: RagTabKey, id: number): string {
+    return `${type}:${id}`
+  }
+
+  function isLoadingDoc(type: RagTabKey, id: number): boolean {
+    return loadingKeys.value.has(loadKey(type, id))
+  }
 
   async function fetchDocuments(): Promise<void> {
     isLoading.value = true
@@ -20,38 +38,59 @@ export const useRagStore = defineStore('rag', () => {
     }
   }
 
-  async function openDetail(type: RagTabKey, documentId: number): Promise<void> {
-    detailOpen.value = true
-    detailLoading.value = true
+  async function ensureChunks(id: number): Promise<ChunkDetailOut> {
+    const cached = chunkCache.value.get(id)
+    if (cached) return cached
+    const key = loadKey('chunk', id)
+    loadingKeys.value.add(key)
     try {
-      if (type === 'chunk') {
-        const data = await ragApi.getChunks(documentId)
-        detailPayload.value = { type, documentId, data }
-      } else if (type === 'parsing') {
-        const data = await ragApi.getParsing(documentId)
-        detailPayload.value = { type, documentId, data }
-      } else {
-        const data = await ragApi.getEmbedding(documentId)
-        detailPayload.value = { type, documentId, data }
-      }
+      const data = await ragApi.getChunks(id)
+      chunkCache.value.set(id, data)
+      return data
     } finally {
-      detailLoading.value = false
+      loadingKeys.value.delete(key)
     }
   }
 
-  function closeDetail(): void {
-    detailOpen.value = false
-    detailPayload.value = null
+  async function ensureParsing(id: number): Promise<ParsingDetailOut> {
+    const cached = parsingCache.value.get(id)
+    if (cached) return cached
+    const key = loadKey('parsing', id)
+    loadingKeys.value.add(key)
+    try {
+      const data = await ragApi.getParsing(id)
+      parsingCache.value.set(id, data)
+      return data
+    } finally {
+      loadingKeys.value.delete(key)
+    }
+  }
+
+  async function ensureEmbedding(id: number): Promise<EmbeddingDetailOut> {
+    const cached = embeddingCache.value.get(id)
+    if (cached) return cached
+    const key = loadKey('embedding', id)
+    loadingKeys.value.add(key)
+    try {
+      const data = await ragApi.getEmbedding(id)
+      embeddingCache.value.set(id, data)
+      return data
+    } finally {
+      loadingKeys.value.delete(key)
+    }
   }
 
   return {
     documents,
     isLoading,
-    detailOpen,
-    detailLoading,
-    detailPayload,
+    chunkCache,
+    parsingCache,
+    embeddingCache,
+    loadingKeys,
+    isLoadingDoc,
     fetchDocuments,
-    openDetail,
-    closeDetail,
+    ensureChunks,
+    ensureParsing,
+    ensureEmbedding,
   }
 })

@@ -58,8 +58,3 @@ export interface EmbeddingSampleOut {
 export interface EmbeddingDetailOut {
   samples: EmbeddingSampleOut[]
 }
-
-export type DetailPayload =
-  | { type: 'chunk'; documentId: number; data: ChunkDetailOut }
-  | { type: 'parsing'; documentId: number; data: ParsingDetailOut }
-  | { type: 'embedding'; documentId: number; data: EmbeddingDetailOut }

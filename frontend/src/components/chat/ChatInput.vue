@@ -4,17 +4,20 @@ import type { LLMProvider } from '@/types/chat'
 import { useChatStore } from '@/stores/chat'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
+import { useRoomStore } from '@/stores/room'
+import { DAILY_CALL_LIMIT } from '@/utils/constants'
 
 const chat = useChatStore()
 const auth = useAuthStore()
 const ui = useUiStore()
+const room = useRoomStore()
 
 const input = ref('')
 const llm = ref<LLMProvider>('openai')
 
 const LLM_OPTIONS = [
-  { title: 'OpenAI GPT', value: 'openai' as const },
-  { title: 'Google Gemini (추후 지원)', value: 'gemini' as const, props: { disabled: true } },
+  { title: 'gpt-4o-mini', value: 'openai' as const },
+  { title: 'Gemini (추후 지원)', value: 'gemini' as const, props: { disabled: true } },
 ]
 
 const outOfQuota = computed(() => auth.remainingCalls === 0)
@@ -43,39 +46,60 @@ function onKeydown(e: KeyboardEvent): void {
 
 <template>
   <div
-    class="chat-input pa-3"
+    class="chat-input pa-5"
     role="form"
     aria-label="메시지 전송"
   >
-    <div class="d-flex align-end ga-2">
+    <v-sheet
+      class="d-flex align-center ga-1 pa-2 input-shell pb-3"
+      rounded="xl"
+      border
+    >
       <v-select
         v-model="llm"
         :items="LLM_OPTIONS"
         item-title="title"
         item-value="value"
-        density="compact"
+        variant="plain"
+        density="comfortable"
         hide-details
-        variant="outlined"
         aria-label="LLM 선택"
-        style="max-width: 160px; min-width: 140px"
+        class="llm-select flex-grow-0"
+      />
+      <v-divider
+        vertical
+        class="my-1"
       />
       <v-textarea
         v-model="input"
         placeholder="메시지 입력 (Enter 전송, Shift+Enter 줄바꿈)"
-        rows="2"
+        rows="1"
         max-rows="6"
         auto-grow
+        variant="plain"
+        density="comfortable"
         hide-details
-        variant="outlined"
         :disabled="chat.isStreaming"
         aria-label="메시지 입력"
+        class="flex-grow-1"
         @keydown="onKeydown"
+      />
+      <!-- 3D 결과가 한 번 생성되면 닫혀도 다시 열 수 있도록 토글 노출. -->
+      <v-btn
+        v-if="room.items.length > 0 && !room.isOverlayOpen"
+        icon="mdi-cube-outline"
+        variant="text"
+        size="small"
+        aria-label="3D 미리보기 다시 열기"
+        @click="room.openOverlay()"
       />
       <v-btn
         v-if="chat.isStreaming"
         icon="mdi-stop"
         color="error"
-        variant="tonal"
+        variant="flat"
+        rounded="pill"
+        size="small"
         aria-label="전송 중단"
         @click="chat.abortStreaming()"
       />
@@ -83,25 +107,45 @@ function onKeydown(e: KeyboardEvent): void {
         v-else
         icon="mdi-send"
         color="primary"
+        variant="flat"
+        rounded="pill"
+        size="small"
         :disabled="disabled"
         aria-label="전송"
         @click="submit"
       />
-    </div>
+    </v-sheet>
     <p
       v-if="outOfQuota"
-      class="text-caption text-error mt-2 mb-0"
+      class="text-caption text-error mt-2 mb-0 px-2"
     >
-      오늘 호출 한도(5회)를 초과했습니다.
+      오늘 호출 한도({{ DAILY_CALL_LIMIT }}회)를 초과했습니다.
     </p>
   </div>
 </template>
 
 <style scoped>
+/* 부모 flex column 안에서 항상 하단 고정. */
 .chat-input {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgb(var(--v-theme-surface));
-  /* 부모 flex column 안에서 항상 하단 고정. ChatMessageList 가 flex-grow 로 남은 공간 차지. */
   flex-shrink: 0;
+}
+/* 외곽선·라운드는 v-sheet 의 border/rounded 가 담당. focus-within 강조만 추가. */
+.input-shell:focus-within {
+  border-color: rgb(var(--v-theme-primary)) !important;
+  box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.18);
+}
+.llm-select {
+  min-width: 132px;
+  max-width: 156px;
+}
+.llm-select :deep(.v-field__input) {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 100%;
+}
+.llm-select :deep(.v-select__selection) {
+  justify-content: center;
+  width: 100%;
 }
 </style>
