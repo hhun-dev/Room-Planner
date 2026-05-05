@@ -6,6 +6,7 @@ import { useUiStore } from '@/stores/ui'
 import RoomAndChatSplit from '@/components/chat/RoomAndChatSplit.vue'
 import RoomCanvasOverlay from '@/components/chat/RoomCanvasOverlay.vue'
 import CitationPanel from '@/components/chat/CitationPanel.vue'
+import ScenarioFloater from '@/components/chat/ScenarioFloater.vue'
 
 const chat = useChatStore()
 const route = useRoute()
@@ -60,4 +61,5 @@ watch(
   <RoomAndChatSplit />
   <RoomCanvasOverlay />
   <CitationPanel />
+  <ScenarioFloater />
 </template>
