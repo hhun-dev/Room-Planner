@@ -38,6 +38,8 @@ export function useThreeScene(container: Ref<HTMLElement | null>): ThreeSceneHan
     const renderer = new THREE.WebGLRenderer({ antialias: true })
     renderer.setPixelRatio(window.devicePixelRatio)
     renderer.setSize(el.clientWidth, el.clientHeight)
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
     el.appendChild(renderer.domElement)
 
     const controls = new OrbitControls(camera, renderer.domElement)
@@ -49,15 +51,27 @@ export function useThreeScene(container: Ref<HTMLElement | null>): ThreeSceneHan
 
     const ambient = new THREE.AmbientLight(0xffffff, 0.5)
     scene.add(ambient)
-    const dir = new THREE.DirectionalLight(0xffffff, 0.8)
-    dir.position.set(10, 15, 5)
+    const worldSize = DEFAULT_GRID_CONFIG.size * DEFAULT_GRID_CONFIG.cellSize
+    const dir = new THREE.DirectionalLight(0xffffff, 0.9)
+    dir.position.set(8, 14, 6)
+    dir.castShadow = true
+    dir.shadow.mapSize.set(1024, 1024)
+    // shadow camera 를 그리드 전체를 덮도록 잡아야 가구가 잘리지 않는다.
+    const half = worldSize / 2 + 1
+    dir.shadow.camera.left = -half
+    dir.shadow.camera.right = half
+    dir.shadow.camera.top = half
+    dir.shadow.camera.bottom = -half
+    dir.shadow.camera.near = 0.5
+    dir.shadow.camera.far = 50
+    dir.shadow.bias = -0.0005
     scene.add(dir)
 
-    const worldSize = DEFAULT_GRID_CONFIG.size * DEFAULT_GRID_CONFIG.cellSize
     const floorGeom = new THREE.PlaneGeometry(worldSize, worldSize)
     const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e242d, roughness: 0.9 })
     const floor = new THREE.Mesh(floorGeom, floorMat)
     floor.rotation.x = -Math.PI / 2
+    floor.receiveShadow = true
     scene.add(floor)
 
     const grid = new THREE.GridHelper(worldSize, DEFAULT_GRID_CONFIG.size, 0x30363d, 0x30363d)
