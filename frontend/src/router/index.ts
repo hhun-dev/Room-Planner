@@ -33,23 +33,14 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, layout: 'app', title: '채팅' },
   },
   {
-    path: '/documents',
-    name: 'documents',
-    component: () => import('@/views/DocumentsView.vue'),
-    meta: { requiresAuth: true, layout: 'app', title: 'RAG 파일 관리' },
+    path: '/rag',
+    name: 'rag',
+    component: () => import('@/views/RagView.vue'),
+    meta: { requiresAuth: true, layout: 'app', title: 'RAG' },
   },
-  {
-    path: '/rag-results',
-    name: 'rag-results',
-    component: () => import('@/views/RagResultsView.vue'),
-    meta: { requiresAuth: true, layout: 'app', title: 'RAG 결과 관리' },
-  },
-  {
-    path: '/evaluation',
-    name: 'evaluation',
-    component: () => import('@/views/EvaluationView.vue'),
-    meta: { requiresAuth: true, layout: 'app', title: '평가' },
-  },
+  // 기존 북마크 호환용 redirect.
+  { path: '/documents', redirect: { name: 'rag', query: { tab: 'documents' } } },
+  { path: '/rag-results', redirect: { name: 'rag', query: { tab: 'chunk' } } },
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',

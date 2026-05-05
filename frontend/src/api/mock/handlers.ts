@@ -1,14 +1,10 @@
 import type { ApiError } from '../../types/common'
 import type { ChatSessionOut, LLMProvider } from '../../types/chat'
-import type { FeedbackIn } from '../../types/evaluation'
-import type { LayoutIn } from '../../types/room'
 
 import {
   mockSessions,
   mockMessagesBySession,
 } from '../../types/mock/chat'
-import { mockFeedbacks, mockRagQuality } from '../../types/mock/evaluation'
-import { mockRooms } from '../../types/mock/room'
 import {
   mockAdminUser,
   mockUserFromEmail,
@@ -29,7 +25,7 @@ export interface MockHandler {
   handler: (req: MockRequest, match: RegExpMatchArray) => Promise<unknown>
 }
 
-// ---- localStorage persist for new sessions & rooms ----
+// ---- localStorage persist for new sessions ----
 
 function loadExtraSessions(): ChatSessionOut[] {
   try {
@@ -47,25 +43,6 @@ function saveExtraSessions(list: ChatSessionOut[]): void {
     localStorage.setItem(STORAGE_KEYS.mockSessions, JSON.stringify(list))
   } catch {
     /* quota — 무시 */
-  }
-}
-
-function loadRoomOverrides(): Record<number, LayoutIn> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.mockRooms)
-    return raw ? (JSON.parse(raw) as Record<number, LayoutIn>) : {}
-  } catch {
-    return {}
-  }
-}
-
-function saveRoomOverride(id: number, layout: LayoutIn): void {
-  const all = loadRoomOverrides()
-  all[id] = layout
-  try {
-    localStorage.setItem(STORAGE_KEYS.mockRooms, JSON.stringify(all))
-  } catch {
-    /* ignore */
   }
 }
 
@@ -87,7 +64,7 @@ export const mockHandlers: MockHandler[] = [
     pattern: /^\/auth\/login$/,
     handler: async (req) => {
       const body = (req.body ?? {}) as { email?: string; password?: string }
-      const email = body.email ?? 'demo@example.com'
+      const email = body.email ?? ''
       const user = mockUserFromEmail(email)
       return buildMockLoginResponse(user)
     },
@@ -144,52 +121,6 @@ export const mockHandlers: MockHandler[] = [
     },
   },
 
-  // ===== Evaluation =====
-  { method: 'GET', pattern: /^\/evaluation\/feedbacks$/, handler: async () => ({ items: mockFeedbacks }) },
-  { method: 'GET', pattern: /^\/evaluation\/rag-quality$/, handler: async () => ({ items: mockRagQuality }) },
-  {
-    method: 'POST',
-    pattern: /^\/chat\/messages\/(\d+)\/feedback$/,
-    handler: async (req, match) => {
-      const body = (req.body ?? {}) as FeedbackIn
-      return {
-        id: 9000 + Math.floor(Date.now() % 10_000),
-        message_id: Number(match[1]),
-        session_id: 0,
-        verdict: body.verdict,
-        note: body.note ?? null,
-        created_at: new Date().toISOString(),
-        user_email: 'demo@example.com',
-      }
-    },
-  },
-
-  // ===== Rooms =====
-  { method: 'GET', pattern: /^\/rooms$/, handler: async () => mockRooms },
-  {
-    method: 'GET',
-    pattern: /^\/rooms\/(\d+)$/,
-    handler: async (_r, m) => {
-      const id = Number(m[1])
-      const room = mockRooms.find((r) => r.id === id)
-      if (!room) throw makeApiError(404, 'NOT_FOUND', '방을 찾을 수 없습니다.')
-      const overrides = loadRoomOverrides()
-      const override = overrides[id]
-      if (override) {
-        return { ...room, items: override.items, occupancy: override.occupancy, updated_at: new Date().toISOString() }
-      }
-      return room
-    },
-  },
-  {
-    method: 'PUT',
-    pattern: /^\/rooms\/(\d+)\/layout$/,
-    handler: async (req, m) => {
-      const body = (req.body ?? {}) as LayoutIn
-      saveRoomOverride(Number(m[1]), body)
-      return undefined
-    },
-  },
 ]
 
 export async function matchMockHandler(

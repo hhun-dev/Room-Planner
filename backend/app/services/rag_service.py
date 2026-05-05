@@ -1,7 +1,11 @@
 import json
+import logging
+import re
 from collections.abc import AsyncIterator
 
 from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = logging.getLogger(__name__)
 
 from app.config import get_settings
 from app.models.chat_session import ChatSession
@@ -20,6 +24,37 @@ from app.schemas.chat import (
 
 def _sse_event(payload: dict) -> str:
     return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+# fenced(```json ... ```) 와 raw({"items":[...]}) 두 패턴 모두 대응.
+# raw 패턴은 nested braces 1단계 까지만 허용 (items 안의 객체들).
+_LAYOUT_FENCED_RE = re.compile(r"```json\s*(\{.*?\})\s*```", re.DOTALL)
+_LAYOUT_RAW_RE = re.compile(r'\{\s*"items"\s*:\s*\[[\s\S]*?\]\s*\}')
+
+
+def _extract_layout_and_clean(content: str) -> tuple[dict | None, str]:
+    """LLM 응답에서 layout JSON 을 꺼내고, 그 부분을 본문에서 제거한 cleaned 텍스트를 함께 반환.
+
+    매치 실패 시 layout=None + 원본 그대로. 매치되더라도 JSON 파싱이 실패하면
+    화면 노출 방지를 위해 매치 영역은 본문에서 떼어낸다.
+    """
+    match = _LAYOUT_FENCED_RE.search(content) or _LAYOUT_RAW_RE.search(content)
+    if not match:
+        return None, content
+
+    raw_json = match.group(1) if match.lastindex else match.group(0)
+    layout: dict | None = None
+    try:
+        parsed = json.loads(raw_json)
+        if isinstance(parsed, dict) and isinstance(parsed.get("items"), list):
+            layout = {"items": parsed["items"]}
+    except json.JSONDecodeError:
+        layout = None
+
+    cleaned = (content[: match.start()] + content[match.end() :])
+    # 매치 자리에 빈 줄이 과하게 남는 경우 정리.
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    return layout, cleaned
 
 
 def _to_citation_out(c: citation.Citation) -> CitationOut:
@@ -109,6 +144,11 @@ async def answer_question(
     if session is None:
         return None
 
+    # 첫 사용자 질문이면 세션 제목을 그 질문으로 자동 설정.
+    existing = await chat_repo.list_messages(db, session_id=session_id)
+    if len(existing) == 0:
+        session.title = " ".join(payload.content.split())[:80] or session.title
+
     await chat_repo.add_message(
         db,
         session_id=session_id,
@@ -126,11 +166,23 @@ async def answer_question(
             query_embedding=query_vector,
             k=settings.retrieval_top_k,
         )
+        # 진단용: 검색 결과가 0 이면 LLM 이 "제공된 문서에서 답을 찾을 수 없습니다." 만 답한다.
+        top_sim = chunks[0]["similarity"] if chunks else None
+        logger.info(
+            "RAG retrieved chunks=%d top_sim=%s query_len=%d",
+            len(chunks), top_sim, len(payload.content),
+        )
         top_chunks = await reranker.rerank(
             payload.content, chunks, top_n=settings.rerank_top_n
         )
 
-        system, messages = build_prompt(payload.content, top_chunks)
+        # Multi-turn: 최근 user/assistant 6 메시지(=3턴) 만 LLM 에 컨텍스트로 전달.
+        # list_messages 는 시간순 asc 정렬이므로 [-6:] 가 가장 최근.
+        all_messages = await chat_repo.list_messages(db, session_id=session_id)
+        recent = [m for m in all_messages if m.role in ("user", "assistant")][-6:]
+        history = [{"role": m.role, "content": m.content} for m in recent]
+
+        system, messages = build_prompt(history, top_chunks)
 
         provider = get_provider(session.llm_provider)
         result = await provider.complete(system, messages)
@@ -196,7 +248,12 @@ async def answer_question_stream(
         yield _sse_event({"type": "error", "message": str(e)})
         return
 
-    # 3. user 메시지 저장 + early commit — LLM 실패해도 user 입력 저장
+    # 3. user 메시지 저장 + early commit — LLM 실패해도 user 입력 저장.
+    #    첫 사용자 질문이면 그 내용을 세션 제목으로 자동 설정 (사이드바 표시용).
+    existing = await chat_repo.list_messages(db, session_id=session_id)
+    if len(existing) == 0:
+        session.title = " ".join(payload.content.split())[:80] or session.title
+
     await chat_repo.add_message(
         db,
         session_id=session_id,
@@ -216,12 +273,22 @@ async def answer_question_stream(
             query_embedding=query_vector,
             k=settings.retrieval_top_k,
         )
+        # 진단용: 검색 결과가 0 이면 LLM 이 "제공된 문서에서 답을 찾을 수 없습니다." 만 답한다.
+        top_sim = chunks[0]["similarity"] if chunks else None
+        logger.info(
+            "RAG retrieved chunks=%d top_sim=%s query_len=%d",
+            len(chunks), top_sim, len(payload.content),
+        )
         top_chunks = await reranker.rerank(
             payload.content, chunks, top_n=settings.rerank_top_n
         )
 
         # 6. prompt 구성 — system + context 블록 + [^N] 인용 지시
-        system, messages = build_prompt(payload.content, top_chunks)
+        #    Multi-turn: 최근 user/assistant 6 메시지(=3턴) 까지만 LLM 에 컨텍스트로 전달.
+        all_messages = await chat_repo.list_messages(db, session_id=session_id)
+        recent = [m for m in all_messages if m.role in ("user", "assistant")][-6:]
+        history = [{"role": m.role, "content": m.content} for m in recent]
+        system, messages = build_prompt(history, top_chunks)
 
         # 7. LLM streaming — 토큰 단위로 SSE yield하면서 누적
         accumulated: list[str] = []
@@ -256,13 +323,25 @@ async def answer_question_stream(
         await db.commit()
         await db.refresh(assistant)
 
-        # 9. sse 설정
+        # 9. layout JSON 추출 + 응답 본문에서 제거.
+        #    LLM 이 펜스(```json ... ```)를 빠뜨리고 raw JSON 만 내보내는 경우가 잦아
+        #    fenced 1차 → raw 2차 패턴으로 fallback 한다.
+        layout, cleaned_content = _extract_layout_and_clean(full_content)
+
+        # cleaned 버전으로 DB 의 assistant 메시지를 교체. 이후 페이지 reload 시
+        # 화면에 raw JSON 이 노출되지 않는다.
+        if cleaned_content != full_content:
+            assistant.content = cleaned_content
+            await db.flush()
+
         citations_out = [_to_citation_out(c) for c in extracted]
         final_payload = {
             "type": "final",
             "message_id": assistant.id,
+            "content": cleaned_content,
             "citations": [c.model_dump() for c in citations_out],
             "created_at": assistant.created_at.isoformat(),
+            "layout": layout,
         }
         yield _sse_event(final_payload)
     except Exception as e:

@@ -101,5 +101,7 @@ function onKeydown(e: KeyboardEvent): void {
 .chat-input {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   background: rgb(var(--v-theme-surface));
+  /* 부모 flex column 안에서 항상 하단 고정. ChatMessageList 가 flex-grow 로 남은 공간 차지. */
+  flex-shrink: 0;
 }
 </style>

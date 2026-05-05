@@ -42,10 +42,5 @@ export const useDocumentStore = defineStore('document', () => {
     }
   }
 
-  async function remove(id: number): Promise<void> {
-    await documentApi.remove(id)
-    items.value = items.value.filter((d) => d.id !== id)
-  }
-
-  return { items, isLoading, isUploading, byStatus, stats, fetchAll, upload, remove }
+  return { items, isLoading, isUploading, byStatus, stats, fetchAll, upload }
 })

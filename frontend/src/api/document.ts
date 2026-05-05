@@ -16,6 +16,4 @@ export const documentApi = {
       params: options?.useOcr ? { use_ocr: true } : undefined,
     })
   },
-
-  remove: (id: number) => fetchClient<void>(`/documents/${id}`, { method: 'DELETE' }),
 }

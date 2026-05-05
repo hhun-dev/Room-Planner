@@ -56,10 +56,9 @@ watch(() => chat.currentSessionId, () => { void scrollToBottom() })
       class="d-flex justify-start mb-3"
     >
       <v-card
-        color="surface-variant"
-        variant="tonal"
+        variant="flat"
         rounded="lg"
-        class="bubble pa-3"
+        class="bubble bubble-assistant pa-3"
       >
         <span class="text-pre">{{ chat.streamingText }}</span>
         <v-icon
@@ -85,11 +84,19 @@ watch(() => chat.currentSessionId, () => { void scrollToBottom() })
 
 <style scoped>
 .message-list {
-  height: 100%;
+  /* 부모가 flex column 일 때 남은 공간을 채우면서 내부에서 스크롤. */
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
 }
 .bubble { max-width: 80%; }
-.text-pre { white-space: pre-wrap; }
+/* 스트리밍 중 임시 말풍선 — ChatMessageBubble 의 assistant 스타일과 일치시킨다. */
+.bubble-assistant {
+  background-color: #1f1f23 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f1f3f5;
+}
+.text-pre { white-space: pre-wrap; color: #f1f3f5; }
 .msg-list-enter-active,
 .msg-list-leave-active {
   transition: all 200ms ease-out;

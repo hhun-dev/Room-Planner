@@ -96,19 +96,3 @@ async def get_document(
             detail="문서를 찾을 수 없습니다",
         )
     return DocumentOut.model_validate(doc)
-
-
-@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_document(
-    document_id: int,
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-) -> None:
-    deleted = await document_service.delete_user_document(
-        db, user_id=user.id, document_id=document_id
-    )
-    if not deleted:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="문서를 찾을 수 없습니다",
-        )

@@ -19,10 +19,8 @@ const stats = useDocumentStats()
 const sentinel = ref<HTMLElement | null>(null)
 
 const NAV = [
-  { to: '/chat',        label: '채팅',     icon: 'mdi-chat-outline',             mock: false },
-  { to: '/documents',   label: 'RAG 파일', icon: 'mdi-file-document-outline',    mock: false },
-  { to: '/rag-results', label: 'RAG 결과', icon: 'mdi-text-box-search-outline',  mock: true  },
-  { to: '/evaluation',  label: '평가',     icon: 'mdi-thumbs-up-down-outline',   mock: true  },
+  { to: '/chat', label: '채팅', icon: 'mdi-chat-outline' },
+  { to: '/rag',  label: 'RAG',  icon: 'mdi-text-box-search-outline' },
 ] as const
 
 useInfiniteScroll({
@@ -122,19 +120,7 @@ function onLogout(): void {
         :to="item.to"
         :prepend-icon="item.icon"
         :title="item.label"
-      >
-        <template
-          v-if="item.mock"
-          #append
-        >
-          <v-chip
-            size="x-small"
-            color="warning"
-          >
-            Mock
-          </v-chip>
-        </template>
-      </v-list-item>
+      />
     </v-list>
     <v-divider />
 
@@ -180,7 +166,7 @@ function onLogout(): void {
       <span
         v-else-if="!chat.hasMoreSessions && chat.sessions.length > 0"
         class="text-caption text-medium-emphasis"
-      >— 끝 —</span>
+      >— 더 이상 표시할 데이터가 없습니다. —</span>
     </div>
 
     <template #append>

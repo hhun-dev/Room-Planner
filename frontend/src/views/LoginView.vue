@@ -22,8 +22,7 @@ import LoginForm from '@/components/auth/LoginForm.vue'
           Room Planner
         </h1>
         <p class="text-body-2 text-medium-emphasis mb-6">
-          데모 계정 <code>demo@example.com</code> / <code></code>
-          — Mock 모드에서는 임의 값도 통과합니다.
+          방문해주셔서 감사합니다. 
         </p>
         <LoginForm />
       </v-card>

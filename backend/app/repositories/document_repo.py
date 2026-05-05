@@ -63,11 +63,3 @@ async def list_by_user(
     )
     result = await db.execute(stmt)
     return list(result.scalars().all())
-
-
-async def delete(db: AsyncSession, document_id: int) -> None:
-    doc = await db.get(Document, document_id)
-    if doc is None:
-        return
-    await db.delete(doc)
-    await db.flush()

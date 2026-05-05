@@ -8,8 +8,6 @@ defineProps<{
   loading: boolean
 }>()
 
-defineEmits<{ remove: [id: number] }>()
-
 const headers = [
   { title: '제목', key: 'title', sortable: true },
   { title: '형식', key: 'source_type', sortable: true },
@@ -18,7 +16,6 @@ const headers = [
   { title: '페이지', key: 'page_count', sortable: true, align: 'end' as const },
   { title: '상태', key: 'status', sortable: true },
   { title: '업로드', key: 'created_at', sortable: true },
-  { title: '', key: 'actions', sortable: false, align: 'end' as const },
 ]
 </script>
 
@@ -79,15 +76,6 @@ const headers = [
     </template>
     <template #item.created_at="{ value }">
       <span class="text-caption">{{ formatKoreanDate(value as string) }}</span>
-    </template>
-    <template #item.actions="{ item }">
-      <v-btn
-        icon="mdi-delete-outline"
-        variant="text"
-        size="small"
-        :aria-label="`${item.title} 삭제`"
-        @click="$emit('remove', item.id)"
-      />
     </template>
   </v-data-table>
 </template>

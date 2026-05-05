@@ -1,120 +1,71 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
-import type { FurnitureItem, FurnitureType, RoomOut } from '@/types/room'
-import { roomApi } from '@/api/room'
-import { useUiStore } from './ui'
+import { ref } from 'vue'
+import type { FurnitureItem, FurnitureType, Rotation } from '@/types/room'
+import { GRID_SIZE } from '@/utils/constants'
 
-const SAVE_FAIL_THRESHOLD = 3
+// 사용자 인터랙션 없이 AI 응답으로만 가구가 들어온다 (Read-only).
+// chat store 가 SSE final.layout.items 를 받아 applyLayout 으로 주입.
+
+const ALLOWED_TYPES: ReadonlyArray<FurnitureType> = ['chair', 'desk', 'bookshelf']
+const ALLOWED_ROTATIONS: ReadonlyArray<Rotation> = [0, 90, 180, 270]
+
+function emptyOccupancy(): number[][] {
+  return Array.from({ length: GRID_SIZE }, () => Array<number>(GRID_SIZE).fill(0))
+}
+
+// LLM 응답은 신뢰할 수 없으므로 한 항목씩 런타임 검증 후 통과시킨다.
+// 형식이 어긋나거나 좌표가 그리드 범위를 벗어나면 silently skip — 데모 단순화.
+function normalizeItem(raw: unknown, fallbackId: number): FurnitureItem | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const obj = raw as Record<string, unknown>
+  if (!ALLOWED_TYPES.includes(obj.type as FurnitureType)) return null
+
+  const a = obj.anchor
+  if (!Array.isArray(a) || a.length !== 2) return null
+  const [x, z] = a
+  if (
+    typeof x !== 'number' || typeof z !== 'number' ||
+    !Number.isInteger(x) || !Number.isInteger(z) ||
+    x < 0 || x >= GRID_SIZE || z < 0 || z >= GRID_SIZE
+  ) return null
+
+  const rotation: Rotation = ALLOWED_ROTATIONS.includes(obj.rotation as Rotation)
+    ? (obj.rotation as Rotation)
+    : 0
+  const id = typeof obj.id === 'number' && Number.isInteger(obj.id) ? obj.id : fallbackId
+
+  return { id, type: obj.type as FurnitureType, anchor: [x, z], rotation }
+}
 
 export const useRoomStore = defineStore('room', () => {
-  const room = ref<RoomOut | null>(null)
   const items = ref<FurnitureItem[]>([])
-  const occupancy = ref<number[][]>([])
-  const selectedType = ref<FurnitureType | null>(null)
-  const isLoading = ref(false)
-  const isSaving = ref(false)
+  const occupancy = ref<number[][]>(emptyOccupancy())
+  const isOverlayOpen = ref(false)
 
-  let debounceTimer: ReturnType<typeof setTimeout> | null = null
-  let nextFurnitureId = 1
-  let consecutiveSaveFailures = 0
-
-  const isCellOccupied = computed(() => (x: number, z: number): boolean => {
-    return occupancy.value[x]?.[z] === 1
-  })
-
-  async function loadRoom(id: number): Promise<void> {
-    isLoading.value = true
-    try {
-      const r = await roomApi.get(id)
-      room.value = r
-      items.value = [...r.items]
-      occupancy.value = r.occupancy.map((col) => [...col])
-      nextFurnitureId = r.items.reduce((max, i) => Math.max(max, i.id), 0) + 1
-    } finally {
-      isLoading.value = false
+  // AI 응답에서 받은 가구 배치를 통째로 교체. 잘못된 항목은 검증에서 떨어진다.
+  function applyLayout(rawItems: unknown[]): void {
+    const valid: FurnitureItem[] = []
+    const occ = emptyOccupancy()
+    let nextId = 1
+    for (const raw of rawItems) {
+      const item = normalizeItem(raw, nextId++)
+      if (!item) continue
+      // 같은 셀이 이미 점유된 경우는 첫 번째 항목만 두고 나머지 skip.
+      if (occ[item.anchor[0]][item.anchor[1]] === 1) continue
+      occ[item.anchor[0]][item.anchor[1]] = 1
+      valid.push(item)
     }
+    items.value = valid
+    occupancy.value = occ
   }
 
-  function setSelectedType(t: FurnitureType | null): void {
-    selectedType.value = t
+  function openOverlay(): void {
+    isOverlayOpen.value = true
   }
 
-  function placeAt(x: number, z: number): void {
-    if (selectedType.value === null) return
-    if (isCellOccupied.value(x, z)) return
-    items.value.push({
-      id: nextFurnitureId++,
-      type: selectedType.value,
-      anchor: [x, z],
-      rotation: 0,
-    })
-    occupancy.value[x][z] = 1
-    scheduleSave()
+  function closeOverlay(): void {
+    isOverlayOpen.value = false
   }
 
-  function removeItem(itemId: number): void {
-    const idx = items.value.findIndex((i) => i.id === itemId)
-    if (idx === -1) return
-    const [x, z] = items.value[idx].anchor
-    items.value.splice(idx, 1)
-    occupancy.value[x][z] = 0
-    scheduleSave()
-  }
-
-  function scheduleSave(): void {
-    if (!room.value) return
-    if (debounceTimer) clearTimeout(debounceTimer)
-    debounceTimer = setTimeout(() => {
-      saveNow().catch(() => { /* saveNow 내부에서 처리됨 */ })
-    }, 300)
-  }
-
-  function cancelPendingSave(): void {
-    if (debounceTimer) {
-      clearTimeout(debounceTimer)
-      debounceTimer = null
-    }
-  }
-
-  async function saveNow(): Promise<void> {
-    if (!room.value) return
-    isSaving.value = true
-    try {
-      await roomApi.saveLayout(room.value.id, {
-        items: items.value,
-        occupancy: occupancy.value,
-      })
-      consecutiveSaveFailures = 0
-    } catch (e) {
-      consecutiveSaveFailures += 1
-      console.warn('Save layout failed', e)
-      // 첫 실패는 일시적 네트워크 오류일 수 있으므로 누적 임계치에서만 사용자 고지
-      if (consecutiveSaveFailures === SAVE_FAIL_THRESHOLD) {
-        useUiStore().pushToast({
-          message: '가구 배치 저장이 반복 실패했습니다. 네트워크 또는 로그인 상태를 확인하세요.',
-          type: 'warning',
-          timeout: 6000,
-        })
-      }
-    } finally {
-      isSaving.value = false
-    }
-  }
-
-  return {
-    room,
-    items,
-    occupancy,
-    selectedType,
-    isLoading,
-    isSaving,
-    isCellOccupied,
-    loadRoom,
-    setSelectedType,
-    placeAt,
-    removeItem,
-    saveLayoutDebounced: scheduleSave,
-    saveNow,
-    cancelPendingSave,
-  }
+  return { items, occupancy, isOverlayOpen, applyLayout, openOverlay, closeOverlay }
 })

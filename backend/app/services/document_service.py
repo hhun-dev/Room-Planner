@@ -132,14 +132,3 @@ async def get_user_document(
     if doc is None or doc.uploaded_by_user_id != user_id:
         return None
     return doc
-
-
-async def delete_user_document(
-    db: AsyncSession, *, user_id: int, document_id: int
-) -> bool:
-    doc = await document_repo.get_by_id(db, document_id)
-    if doc is None or doc.uploaded_by_user_id != user_id:
-        return False
-    await document_repo.delete(db, document_id)
-    await db.commit()
-    return True

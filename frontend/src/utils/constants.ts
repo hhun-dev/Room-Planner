@@ -12,7 +12,6 @@ export const STORAGE_KEYS = {
   dailyCallCount: 'room-planner.dailyCallCount',
   dailyCallDate: 'room-planner.dailyCallDate',
   mockSessions: 'room-planner.mock.sessions',
-  mockRooms: 'room-planner.mock.rooms',
   forceMock: 'forceMock',
 } as const
 

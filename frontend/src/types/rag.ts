@@ -3,6 +3,9 @@
 
 export type RagTabKey = 'chunk' | 'parsing' | 'embedding'
 
+// 통합 RAG 화면 탭. 'documents' 는 문서 목록 + 업로드, 나머지는 RagTabKey 와 동일.
+export type RagViewTab = 'documents' | RagTabKey
+
 export interface RagDocumentSummary {
   document_id: number
   document_title: string

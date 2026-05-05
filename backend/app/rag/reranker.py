@@ -16,7 +16,8 @@ _client: cohere.AsyncClient | None = None
 def _get_client() -> cohere.AsyncClient | None:
     global _client
     api_key = get_settings().cohere_api_key
-    if api_key is None:
+    # 빈 문자열도 None 과 동일하게 취급 — .env 의 `COHERE_API_KEY=` 처럼 비워둔 경우.
+    if not api_key:
         return None
     if _client is None:
         _client = cohere.AsyncClient(api_key=api_key)

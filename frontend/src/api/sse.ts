@@ -1,4 +1,4 @@
-import type { CitationOut, StreamEvent } from '../types/chat'
+import type { ChatLayoutPayload, CitationOut, StreamEvent } from '../types/chat'
 import { STORAGE_KEYS } from '../utils/constants'
 import { isMockMode, sleep } from './mock'
 import { mockStreamedAnswer, mockStreamedCitations } from '../types/mock/chat'
@@ -84,11 +84,20 @@ function parseSseFrame(frame: string): StreamEvent | null {
     }
     if (t === 'final') {
       const cits = Array.isArray(json.citations) ? (json.citations as CitationOut[]) : []
+      // layout 은 LLM 응답에서 추출된 가구 배치. items 가 배열일 때만 통과.
+      let layout: ChatLayoutPayload | null = null
+      const rawLayout = json.layout
+      if (rawLayout && typeof rawLayout === 'object') {
+        const items = (rawLayout as { items?: unknown }).items
+        if (Array.isArray(items)) layout = { items }
+      }
       return {
         type: 'final',
         messageId: Number(json.message_id ?? 0),
+        content: typeof json.content === 'string' ? json.content : '',
         citations: cits,
         createdAt: String(json.created_at ?? new Date().toISOString()),
+        layout,
       }
     }
     if (t === 'error') {
@@ -110,8 +119,10 @@ async function* mockStream(signal?: AbortSignal): AsyncGenerator<StreamEvent, vo
   yield {
     type: 'final',
     messageId: 99_999,
+    content: mockStreamedAnswer,
     citations: mockStreamedCitations,
     createdAt: new Date().toISOString(),
+    layout: null,
   }
 }
 

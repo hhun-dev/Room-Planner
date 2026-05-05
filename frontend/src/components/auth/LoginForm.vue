@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 
 const auth = useAuthStore()
-const route = useRoute()
 const router = useRouter()
 const ui = useUiStore()
 
-const email = ref('demo@example.com')
+const userId = ref('')
 const password = ref('')
 const submitting = ref(false)
 
@@ -17,9 +16,10 @@ async function onSubmit(): Promise<void> {
   if (submitting.value) return
   submitting.value = true
   try {
-    await auth.login(email.value, password.value)
-    const next = typeof route.query.next === 'string' ? route.query.next : '/chat'
-    await router.replace(next)
+    await auth.login(userId.value, password.value)
+    // 데모 단순화: 로그인 후에는 항상 /chat 으로 이동.
+    // (next query 분기는 사용하지 않는다.)
+    await router.replace('/chat')
   } catch (e) {
     ui.pushToast({ message: e instanceof Error ? e.message : '로그인 실패', type: 'error' })
   } finally {
@@ -31,10 +31,10 @@ async function onSubmit(): Promise<void> {
 <template>
   <v-form @submit.prevent="onSubmit">
     <v-text-field
-      v-model="email"
-      label="이메일"
-      type="email"
-      autocomplete="email"
+      v-model="userId"
+      label="아이디"
+      type="userId"
+      autocomplete="userId"
       prepend-inner-icon="mdi-email-outline"
       class="mb-2"
     />

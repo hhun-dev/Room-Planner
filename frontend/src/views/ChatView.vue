@@ -2,14 +2,12 @@
 import { onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useChatStore } from '@/stores/chat'
-import { useRoomStore } from '@/stores/room'
 import { useUiStore } from '@/stores/ui'
-import { mockDefaultRoomId } from '@/types/mock/room'
 import RoomAndChatSplit from '@/components/chat/RoomAndChatSplit.vue'
+import RoomCanvasOverlay from '@/components/chat/RoomCanvasOverlay.vue'
 import CitationPanel from '@/components/chat/CitationPanel.vue'
 
 const chat = useChatStore()
-const room = useRoomStore()
 const route = useRoute()
 const ui = useUiStore()
 
@@ -36,16 +34,12 @@ async function syncSession(): Promise<void> {
 }
 
 onMounted(async () => {
-  const tasks: Promise<unknown>[] = []
-  if (chat.sessions.length === 0) tasks.push(chat.loadFirstPage())
-  try {
-    await Promise.all(tasks)
-  } catch (e) {
-    ui.pushToast({ message: e instanceof Error ? e.message : '초기 로드 실패', type: 'error' })
-  }
-  // rooms 백엔드 미구현 — 404 예상. 구현되면 이 가드 제거하고 위 tasks에 합류.
-  if (!room.room) {
-    void room.loadRoom(mockDefaultRoomId).catch(() => undefined)
+  if (chat.sessions.length === 0) {
+    try {
+      await chat.loadFirstPage()
+    } catch (e) {
+      ui.pushToast({ message: e instanceof Error ? e.message : '초기 로드 실패', type: 'error' })
+    }
   }
   await syncSession()
 })
@@ -64,5 +58,6 @@ watch(
     채팅
   </h1>
   <RoomAndChatSplit />
+  <RoomCanvasOverlay />
   <CitationPanel />
 </template>

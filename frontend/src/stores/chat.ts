@@ -9,6 +9,7 @@ import type {
 import { chatApi } from '@/api/chat'
 import { PAGE_SIZE } from '@/utils/constants'
 import { useAuthStore } from './auth'
+import { useRoomStore } from './room'
 
 export const useChatStore = defineStore('chat', () => {
   const sessions = ref<ChatSessionOut[]>([])
@@ -89,6 +90,15 @@ export const useChatStore = defineStore('chat', () => {
       currentSessionId.value = sessionId
     }
 
+    // 첫 사용자 질문이면 사이드바에 보일 세션 제목을 그 내용으로 즉시 갱신.
+    // 백엔드도 같은 규칙(공백 정규화 + 80자)으로 제목을 저장하므로 새로고침 후에도 동일.
+    const isFirstMessage = (messagesBySession.value[sessionId]?.length ?? 0) === 0
+    if (isFirstMessage) {
+      const title = content.trim().split(/\s+/).join(' ').slice(0, 80) || '새 대화'
+      const session = sessions.value.find((s) => s.id === sessionId)
+      if (session) session.title = title
+    }
+
     const userMsg: ChatMessageOut = {
       id: Date.now(),
       role: 'user',
@@ -107,6 +117,7 @@ export const useChatStore = defineStore('chat', () => {
     try {
       const generator = chatApi.sendMessage(sessionId, content, llm, abortController.signal)
       let finalMessageId = 0
+      let finalContent = ''
       let finalCitations: CitationOut[] = []
       let finalCreatedAt = new Date().toISOString()
       for await (const event of generator) {
@@ -114,8 +125,17 @@ export const useChatStore = defineStore('chat', () => {
           streamingText.value += event.text
         } else if (event.type === 'final') {
           finalMessageId = event.messageId
+          // 백엔드가 layout JSON 을 떼어낸 cleaned 본문. raw JSON 노출 방지.
+          finalContent = event.content
           finalCitations = event.citations
           finalCreatedAt = event.createdAt
+          // AI 응답에 가구 배치가 포함되면 3D 오버레이를 자동으로 연다.
+          // applyLayout 내부에서 type/anchor/rotation 검증 후 잘못된 항목은 skip.
+          if (event.layout && event.layout.items.length > 0) {
+            const room = useRoomStore()
+            room.applyLayout(event.layout.items)
+            room.openOverlay()
+          }
         } else if (event.type === 'error') {
           streamingError.value = event.message
           return
@@ -124,7 +144,8 @@ export const useChatStore = defineStore('chat', () => {
       const assistantMsg: ChatMessageOut = {
         id: finalMessageId || Date.now() + 1,
         role: 'assistant',
-        content: streamingText.value,
+        // cleaned content 가 있으면 그걸 우선 사용. 없으면 누적된 streamingText fallback.
+        content: finalContent || streamingText.value,
         citations: finalCitations,
         created_at: finalCreatedAt,
       }

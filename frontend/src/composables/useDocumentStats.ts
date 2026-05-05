@@ -17,7 +17,7 @@ export function useDocumentStats(): DocumentStatsRefs {
       try {
         await store.fetchAll()
       } catch {
-        // store fetchAll의 호출자 (DocumentsView)가 toast로 알림. chip은 0으로 시작.
+        // store fetchAll의 호출자 (RagView)가 toast로 알림. chip은 0으로 시작.
       }
     }
   })
