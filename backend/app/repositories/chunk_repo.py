@@ -43,8 +43,8 @@ async def find_similar_chunks(
                     1 - (c.embedding <=> (:q)::vector) as similarity
             from document_chunks c
             join documents d on d.id = c.document_id
-            where (:doc_ids::bigint[] is null
-                    or c.document_id = any(:doc_ids::bigint[]))
+            where ((:doc_ids)::bigint[] is null
+                    or c.document_id = any((:doc_ids)::bigint[]))
             order by c.embedding <=> (:q)::vector
             limit :k
         """

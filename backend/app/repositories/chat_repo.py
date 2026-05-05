@@ -132,7 +132,7 @@ async def list_citations_grouped_by_message(
             from message_citations mc
             left join document_chunks dc on dc.id = mc.chunk_id
             left join documents d on d.id = dc.document_id
-            where mc.message_id = any(:msg_ids::bigint[])
+            where mc.message_id = any((:msg_ids)::bigint[])
             order by mc.message_id, mc.rank
         """
     )
