@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import get_db, require_admin
@@ -31,15 +31,9 @@ async def get_document_chunks(
     _user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> ChunkDetailOut:
-    detail = await rag_admin_service.get_chunk_detail(
+    return await rag_admin_service.get_chunk_detail(
         db, document_id=document_id
     )
-    if detail is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="문서를 찾을 수 없습니다.",
-        )
-    return detail
 
 
 @router.get(
@@ -50,15 +44,9 @@ async def get_document_parsing(
     _user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> ParsingDetailOut:
-    detail = await rag_admin_service.get_parsing_detail(
+    return await rag_admin_service.get_parsing_detail(
         db, document_id=document_id
     )
-    if detail is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="문서를 찾을 수 없습니다.",
-        )
-    return detail
 
 
 @router.get(
@@ -69,12 +57,6 @@ async def get_document_embedding(
     _user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> EmbeddingDetailOut:
-    detail = await rag_admin_service.get_embedding_detail(
+    return await rag_admin_service.get_embedding_detail(
         db, document_id=document_id
     )
-    if detail is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="문서를 찾을 수 없습니다.",
-        )
-    return detail

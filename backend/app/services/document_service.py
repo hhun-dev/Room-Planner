@@ -1,9 +1,10 @@
 import tempfile
 from pathlib import Path
 
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import EmptyDocument, UnsupportedFileType
+from app.core.exceptions import EmptyDocument, NotFoundError, UnsupportedFileType
 from app.models.document import Document
 from app.rag.chunker import Chunk, chunk_text
 from app.rag.embedder import embed_texts
@@ -73,7 +74,7 @@ async def ingest_document(
             else:
                 parser = get_default_parser_for(tmp_path)
 
-            pages = parser.parse(tmp_path)
+            pages = await run_in_threadpool(parser.parse, tmp_path)
 
         if not pages:
             raise EmptyDocument("문서에서 텍스트를 추출하지 못했습니다.")
@@ -127,8 +128,8 @@ async def list_user_documents(
 
 async def get_user_document(
     db: AsyncSession, *, user_id: int, document_id: int
-) -> Document | None:
+) -> Document:
     doc = await document_repo.get_by_id(db, document_id)
     if doc is None or doc.uploaded_by_user_id != user_id:
-        return None
+        raise NotFoundError("문서를 찾을 수 없습니다.")
     return doc

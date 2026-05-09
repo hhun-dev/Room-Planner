@@ -1,16 +1,6 @@
-from fastapi import (
-    APIRouter,
-    Depends,
-    File,
-    HTTPException,
-    Query,
-    UploadFile,
-    status
-)
-
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import EmptyDocument, UnsupportedFileType
 from app.deps import get_current_user, get_db, require_admin
 from app.models.user import User
 from app.schemas.document import DocumentListOut, DocumentOut
@@ -46,17 +36,6 @@ async def upload_document(
             parser_name=parser,
             enable_ocr=use_ocr,
         )
-
-    except UnsupportedFileType as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        ) from e
-    except EmptyDocument as e:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=str(e),
-        ) from e
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -90,9 +69,4 @@ async def get_document(
     doc = await document_service.get_user_document(
         db, user_id=user.id, document_id=document_id
     )
-    if doc is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="문서를 찾을 수 없습니다",
-        )
     return DocumentOut.model_validate(doc)

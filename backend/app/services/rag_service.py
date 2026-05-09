@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 logger = logging.getLogger(__name__)
 
 from app.config import get_settings
+from app.core.exceptions import NotFoundError
 from app.models.chat_session import ChatSession
 from app.rag import citation, reranker
 from app.rag.embedder import embed_texts
@@ -99,12 +100,12 @@ async def list_session_messages(
     *,
     user_id: int,
     session_id: int,
-) -> list[ChatMessageOut] | None:
+) -> list[ChatMessageOut]:
     session = await chat_repo.get_session_for_user(
         db, session_id=session_id, user_id=user_id
     )
     if session is None:
-        return None
+        raise NotFoundError("세션을 찾을 수 없습니다.")
 
     messages = await chat_repo.list_messages(db, session_id=session_id)
     if not messages:
@@ -137,12 +138,12 @@ async def answer_question(
     user_id: int,
     session_id: int,
     payload: ChatMessageIn,
-) -> ChatMessageOut | None:
+) -> ChatMessageOut:
     session = await chat_repo.get_session_for_user(
         db, session_id=session_id, user_id=user_id
     )
     if session is None:
-        return None
+        raise NotFoundError("세션을 찾을 수 없습니다.")
 
     # 첫 사용자 질문이면 세션 제목을 그 질문으로 자동 설정.
     existing = await chat_repo.list_messages(db, session_id=session_id)
@@ -358,7 +359,10 @@ async def get_user_session(
     *,
     user_id: int,
     session_id: int,
-) -> ChatSession | None:
-    return await chat_repo.get_session_for_user(
+) -> ChatSession:
+    session = await chat_repo.get_session_for_user(
         db, session_id=session_id, user_id=user_id
     )
+    if session is None:
+        raise NotFoundError("세션을 찾을 수 없습니다.")
+    return session

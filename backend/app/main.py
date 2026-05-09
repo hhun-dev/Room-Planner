@@ -1,10 +1,11 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config import get_settings
+from app.core.exceptions import AppError
 from app.core.logging import setup_logging
-
-from app.routers import admin, auth, users, document, rag, rag_admin
+from app.routers import admin, auth, document, rag, rag_admin, users
 
 setup_logging()
 settings =  get_settings()
@@ -22,6 +23,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+
+
+@app.exception_handler(AppError)
+async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
+    detail = str(exc) if str(exc) else exc.detail
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": detail},
+    )
 
 
 app.include_router(auth.router)

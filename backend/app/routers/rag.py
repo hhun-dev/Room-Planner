@@ -68,11 +68,6 @@ async def list_messages(
     messages = await rag_service.list_session_messages(
         db, user_id=user.id, session_id=session_id
     )
-    if messages is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="세션을 찾을 수 없습니다.",
-        )
     return ChatMessageListOut(items=messages)
 
 
@@ -90,11 +85,6 @@ async def post_message(
     session = await rag_service.get_user_session(
         db, user_id=user.id, session_id=session_id
     )
-    if session is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="세션을 찾을 수 없습니다.",
-        )
     _reject_disabled_llm(session.llm_provider)
 
     try:
@@ -110,11 +100,6 @@ async def post_message(
             detail=str(e),
         ) from e
 
-    if message is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="세션을 찾을 수 없습니다.",
-        )
     return message
 
 
@@ -128,11 +113,6 @@ async def post_message_stream(
     session = await rag_service.get_user_session(
         db, user_id=user.id, session_id=session_id
     )
-    if session is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="세션을 찾을 수 없습니다.",
-        )
     _reject_disabled_llm(session.llm_provider)
 
     return StreamingResponse(
