@@ -98,6 +98,9 @@ function parseSseFrame(frame: string): StreamEvent | null {
         citations: cits,
         createdAt: String(json.created_at ?? new Date().toISOString()),
         layout,
+        promptTokens: typeof json.prompt_tokens === 'number' ? json.prompt_tokens : null,
+        completionTokens: typeof json.completion_tokens === 'number' ? json.completion_tokens : null,
+        cachedTokens: typeof json.cached_tokens === 'number' ? json.cached_tokens : null,
       }
     }
     if (t === 'error') {
@@ -123,6 +126,9 @@ async function* mockStream(signal?: AbortSignal): AsyncGenerator<StreamEvent, vo
     citations: mockStreamedCitations,
     createdAt: new Date().toISOString(),
     layout: null,
+    promptTokens: null,
+    completionTokens: null,
+    cachedTokens: null,
   }
 }
 

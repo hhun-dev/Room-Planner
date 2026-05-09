@@ -120,6 +120,9 @@ export const useChatStore = defineStore('chat', () => {
       let finalContent = ''
       let finalCitations: CitationOut[] = []
       let finalCreatedAt = new Date().toISOString()
+      let finalPromptTokens: number | null = null
+      let finalCompletionTokens: number | null = null
+      let finalCachedTokens: number | null = null
       for await (const event of generator) {
         if (event.type === 'token') {
           streamingText.value += event.text
@@ -129,6 +132,9 @@ export const useChatStore = defineStore('chat', () => {
           finalContent = event.content
           finalCitations = event.citations
           finalCreatedAt = event.createdAt
+          finalPromptTokens = event.promptTokens
+          finalCompletionTokens = event.completionTokens
+          finalCachedTokens = event.cachedTokens
           // AI 응답에 가구 배치가 포함되면 3D 오버레이를 자동으로 연다.
           // applyLayout 내부에서 type/anchor/rotation 검증 후 잘못된 항목은 skip.
           if (event.layout && event.layout.items.length > 0) {
@@ -148,6 +154,9 @@ export const useChatStore = defineStore('chat', () => {
         content: finalContent || streamingText.value,
         citations: finalCitations,
         created_at: finalCreatedAt,
+        prompt_tokens: finalPromptTokens,
+        completion_tokens: finalCompletionTokens,
+        cached_tokens: finalCachedTokens,
       }
       if (!messagesBySession.value[sessionId]) messagesBySession.value[sessionId] = []
       messagesBySession.value[sessionId].push(assistantMsg)

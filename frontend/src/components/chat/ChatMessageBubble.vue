@@ -10,6 +10,14 @@ const isUser = computed(() => props.message.role === 'user')
 const content = computed(() => props.message.content)
 const segments = useMarkdownSegments(content, isUser)
 
+const tokenInfo = computed(() => {
+  const prompt = props.message.prompt_tokens
+  if (prompt == null) return null
+  const cached = props.message.cached_tokens ?? 0
+  const ratio = prompt > 0 ? Math.round((100 * cached) / prompt) : 0
+  return { prompt, cached, ratio }
+})
+
 function openCitation(n: string): void {
   ui.openCitation(props.message.id, `[^${n}]`)
 }
@@ -69,6 +77,12 @@ function openCitation(n: string): void {
         >
           참고 문서 없음 — 일반 지식 응답
         </v-chip>
+      </div>
+      <div
+        v-if="!isUser && tokenInfo"
+        class="mt-1 text-caption text-medium-emphasis"
+      >
+        토큰 {{ tokenInfo.prompt }} · 캐시 {{ tokenInfo.cached }} · 적중률 {{ tokenInfo.ratio }}%
       </div>
     </v-card>
   </div>

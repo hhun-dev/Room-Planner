@@ -44,6 +44,10 @@ class ChatMessageOut(BaseModel):
     content: str
     citations: list[CitationOut] = []
     created_at: datetime
+    # caching 가시화용 — 스트리밍 final 이벤트로만 채워지고 DB 미저장이라 list 응답에선 None.
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    cached_tokens: int | None = None
 
 
 class ChatMessageListOut(BaseModel):

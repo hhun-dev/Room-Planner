@@ -29,6 +29,9 @@ export interface ChatMessageOut {
   content: string
   citations: CitationOut[]
   created_at: string
+  prompt_tokens?: number | null
+  completion_tokens?: number | null
+  cached_tokens?: number | null
 }
 
 export interface ChatMessageListOut {
@@ -69,5 +72,8 @@ export type StreamEvent =
       citations: CitationOut[]
       createdAt: string
       layout: ChatLayoutPayload | null
+      promptTokens: number | null
+      completionTokens: number | null
+      cachedTokens: number | null
     }
   | { type: 'error'; message: string }
