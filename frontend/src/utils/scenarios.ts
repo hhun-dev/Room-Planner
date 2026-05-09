@@ -23,7 +23,7 @@ export const SCENARIO_CATEGORIES: ScenarioCategory[] = [
     description: '여러 문서를 교차 인용해 비교 응답',
     icon: 'mdi-compare',
     questions: [
-      '영문 사무실 가이드와 KS 규격에서 책상 깊이 권장값이 어떻게 다른가요?',
+      '스매치가 추천하는 일반 사무실 책상 사이즈와 KS 규격이 권장하는 책상 너비·깊이는 어떻게 다른가요?',
       '국내 의자와 수입 의자의 좌면 높이 조절 폭 차이는?',
     ],
   },
@@ -33,7 +33,6 @@ export const SCENARIO_CATEGORIES: ScenarioCategory[] = [
     icon: 'mdi-cube-outline',
     questions: [
       '10×10 방에 책상 1개, 의자 1개, 책장 1개를 사무 공간으로 배치해줘',
-      '원룸에 책상은 창가, 책장은 반대쪽 벽, 의자는 책상 정면으로 배치해줘',
     ],
   },
   {

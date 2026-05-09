@@ -187,16 +187,17 @@ async def answer_question(
         provider = get_provider(session.llm_provider)
         result = await provider.complete(system, messages)
 
+        final_content, extracted = citation.extract_citations(result.content, top_chunks)
+
         assistant = await chat_repo.add_message(
             db,
             session_id=session_id,
             role="assistant",
-            content=result.content,
+            content=final_content,
             llm_provider=session.llm_provider,
             token_count=result.completion_tokens,
         )
 
-        extracted = citation.extract_citations(result.content, top_chunks)
         citation_rows = [
             {
                 "chunk_id": c.chunk.get("id"),
@@ -290,24 +291,34 @@ async def answer_question_stream(
         history = [{"role": m.role, "content": m.content} for m in recent]
         system, messages = build_prompt(history, top_chunks)
 
-        # 7. LLM streaming — 토큰 단위로 SSE yield하면서 누적
+        # 7. LLM streaming — 토큰 단위로 SSE yield하면서 누적.
+        #    OpenAI provider 는 마지막 chunk 로 usage dict 를 yield 한다 (caching 가시화용).
         accumulated: list[str] = []
-        async for token in provider.complete_stream(system, messages):
-            accumulated.append(token)
-            yield _sse_event({"type": "token", "content": token})
+        usage: dict[str, int] | None = None
+        async for chunk in provider.complete_stream(system, messages):
+            if isinstance(chunk, dict):
+                usage = chunk
+                continue
+            accumulated.append(chunk)
+            yield _sse_event({"type": "token", "content": chunk})
 
         full_content = "".join(accumulated)
 
-        # 8. assistant 메시지 저장 + citation 추출 + 벌크 insert
+        # 8. layout JSON 추출 → 본문 정리 → 인용 마커 리매핑 순으로 후처리.
+        #    layout 추출은 LLM 이 펜스를 빠뜨리고 raw JSON 만 내는 경우가 잦아 fenced→raw fallback.
+        #    citation.extract_citations 는 본문 [^N] 마커를 등장 순서대로 1, 2, 3 … 로 리매핑한다
+        #    (RERANK_TOP_N 이 커지면 [^1][^12][^19] 같은 점프가 발생하는 UX 문제 해결).
+        layout, cleaned_content = _extract_layout_and_clean(full_content)
+        final_content, extracted = citation.extract_citations(cleaned_content, top_chunks)
+
+        # 9. assistant 메시지 + citations 저장 — 후처리까지 끝낸 final_content 한 번에 commit.
         assistant = await chat_repo.add_message(
             db,
             session_id=session_id,
             role="assistant",
-            content=full_content,
+            content=final_content,
             llm_provider=session.llm_provider,
         )
-
-        extracted = citation.extract_citations(full_content, top_chunks)
         citation_rows = [
             {
                 "chunk_id": c.chunk.get("id"),
@@ -323,25 +334,17 @@ async def answer_question_stream(
         await db.commit()
         await db.refresh(assistant)
 
-        # 9. layout JSON 추출 + 응답 본문에서 제거.
-        #    LLM 이 펜스(```json ... ```)를 빠뜨리고 raw JSON 만 내보내는 경우가 잦아
-        #    fenced 1차 → raw 2차 패턴으로 fallback 한다.
-        layout, cleaned_content = _extract_layout_and_clean(full_content)
-
-        # cleaned 버전으로 DB 의 assistant 메시지를 교체. 이후 페이지 reload 시
-        # 화면에 raw JSON 이 노출되지 않는다.
-        if cleaned_content != full_content:
-            assistant.content = cleaned_content
-            await db.flush()
-
         citations_out = [_to_citation_out(c) for c in extracted]
         final_payload = {
             "type": "final",
             "message_id": assistant.id,
-            "content": cleaned_content,
+            "content": final_content,
             "citations": [c.model_dump() for c in citations_out],
             "created_at": assistant.created_at.isoformat(),
             "layout": layout,
+            "prompt_tokens": usage["prompt_tokens"] if usage else None,
+            "completion_tokens": usage["completion_tokens"] if usage else None,
+            "cached_tokens": usage["cached_tokens"] if usage else None,
         }
         yield _sse_event(final_payload)
     except Exception as e:

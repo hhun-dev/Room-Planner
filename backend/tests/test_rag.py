@@ -89,8 +89,9 @@ def test_extract_citations_basic():
     text = "Answer with [^1] and also [^2]."
     chunks = [{"id": 10}, {"id": 20}, {"id": 30}]
 
-    result = citation.extract_citations(text, chunks)
+    new_text, result = citation.extract_citations(text, chunks)
 
+    assert new_text == text
     assert len(result) == 2
     assert result[0].marker == "[^1]"
     assert result[0].rank == 1
@@ -104,9 +105,10 @@ def test_extract_citations_deduplicates():
     text = "[^1] then [^2] then [^1] again [^1]."
     chunks = [{"id": 10}, {"id": 20}]
 
-    result = citation.extract_citations(text, chunks)
+    new_text, result = citation.extract_citations(text, chunks)
 
     assert [c.rank for c in result] == [1, 2]
+    assert new_text == text  # raw 1, 2 가 이미 등장 순서대로라 변경 없음
 
 
 def test_extract_citations_silent_drop_unknown(caplog):
@@ -114,9 +116,10 @@ def test_extract_citations_silent_drop_unknown(caplog):
     chunks = [{"id": 10}]
 
     with caplog.at_level("WARNING"):
-        result = citation.extract_citations(text, chunks)
+        new_text, result = citation.extract_citations(text, chunks)
 
     assert result == []
+    assert "[^5]" not in new_text
     assert any("non-existent context" in rec.message for rec in caplog.records)
 
 
@@ -124,34 +127,54 @@ def test_extract_citations_silent_drop_zero_or_negative():
     text = "Should ignore [^0] and not crash."
     chunks = [{"id": 10}]
 
-    result = citation.extract_citations(text, chunks)
+    new_text, result = citation.extract_citations(text, chunks)
 
     assert result == []
+    assert "[^0]" not in new_text
 
 
 def test_extract_citations_empty_text():
-    assert citation.extract_citations("", [{"id": 10}]) == []
+    assert citation.extract_citations("", [{"id": 10}]) == ("", [])
 
 
 def test_extract_citations_no_marker():
-    assert citation.extract_citations("plain answer no markers", [{"id": 10}]) == []
+    text = "plain answer no markers"
+    assert citation.extract_citations(text, [{"id": 10}]) == (text, [])
 
 
 def test_extract_citations_empty_chunks():
     text = "Refers [^1] but no chunks."
 
-    result = citation.extract_citations(text, [])
+    new_text, result = citation.extract_citations(text, [])
 
     assert result == []
+    assert "[^1]" not in new_text
 
 
-def test_extract_citations_preserves_first_occurrence_order():
+def test_extract_citations_renumbers_in_appearance_order():
+    # raw 마커가 3, 1, 2 순서로 등장하면 새 번호는 1, 2, 3 (등장 순서대로).
     text = "Last [^3], first [^1], middle [^2]."
     chunks = [{"id": 10}, {"id": 20}, {"id": 30}]
 
-    result = citation.extract_citations(text, chunks)
+    new_text, result = citation.extract_citations(text, chunks)
 
-    assert [c.rank for c in result] == [3, 1, 2]
+    assert new_text == "Last [^1], first [^2], middle [^3]."
+    assert [c.rank for c in result] == [1, 2, 3]
+    # chunk 매핑은 raw 번호 기준 — raw=3 → chunks[2], raw=1 → chunks[0], raw=2 → chunks[1].
+    assert result[0].chunk == {"id": 30}
+    assert result[1].chunk == {"id": 10}
+    assert result[2].chunk == {"id": 20}
+
+
+def test_extract_citations_renumbers_with_jumps():
+    # 실전 케이스 — RERANK_TOP_N=20 일 때 LLM 이 [^1][^12][^14][^16][^19] 처럼 점프하는 본문.
+    text = "Step1 [^1]. Step2 [^12]. Step3 [^14]. Step4 [^16]. Step5 [^19]."
+    chunks = [{"id": i} for i in range(1, 21)]
+
+    new_text, result = citation.extract_citations(text, chunks)
+
+    assert new_text == "Step1 [^1]. Step2 [^2]. Step3 [^3]. Step4 [^4]. Step5 [^5]."
+    assert [c.rank for c in result] == [1, 2, 3, 4, 5]
 
 
 def test_extract_citations_logs_unknown_only_once_per_n(caplog):

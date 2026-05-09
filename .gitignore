@@ -80,6 +80,11 @@ backend/local_data/
 # Benchmark sample PDFs
 backend/samples/
 
+# Local diagnostic / regression artifacts — runner scripts(*.py) 는 commit 하지만
+# 매 실행마다 새로 생성되는 JSON/MD 결과물은 추적하지 않음.
+backend/scripts/test_scenarios_result*.json
+backend/scripts/test_scenarios_summary*.md
+
 # Local SQLite DB if used for testing
 *.db
 *.sqlite
