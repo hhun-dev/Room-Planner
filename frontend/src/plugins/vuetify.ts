@@ -1,7 +1,9 @@
 import { createVuetify } from 'vuetify'
 import { aliases, mdi } from 'vuetify/iconsets/mdi'
 
-// Black~Silver 단색 다크 테마. 위계는 색이 아닌 밝기로 표현.
+// 다크 무드 위에 Material 3 의미 색상 위계를 얹은 테마.
+// 배경/표면은 Black~Silver 단계로 깊이감을 주고, primary(Teal)·info(Sky)·success(Green)·warning(Amber)·error(Red) 는
+// 각자 다른 hue 로 분리해 위계와 시인성을 시각적으로 구분한다.
 export const vuetify = createVuetify({
   theme: {
     defaultTheme: 'roomPlannerDark',
@@ -14,17 +16,17 @@ export const vuetify = createVuetify({
           'surface-bright': '#17171A',
           'surface-variant': '#1F1F23',
           'surface-light': '#27272A',
-          primary: '#E5E7EB',
-          'primary-darken-1': '#D1D5DB',
-          secondary: '#9CA3AF',
-          success: '#A1A1AA',
-          warning: '#D4D4D8',
-          error: '#FCA5A5',
-          info: '#9CA3AF',
+          primary: '#14B8A6',
+          'primary-darken-1': '#0F766E',
+          secondary: '#64748B',
+          success: '#22C55E',
+          warning: '#F59E0B',
+          error: '#EF4444',
+          info: '#38BDF8',
           'on-background': '#F4F4F5',
           'on-surface': '#F4F4F5',
-          'on-primary': '#0A0A0B',
-          'on-error': '#0A0A0B',
+          'on-primary': '#04221F',
+          'on-error': '#FFFFFF',
         },
         variables: {
           'border-color': '#27272A',

@@ -92,14 +92,14 @@ watch(() => chat.currentSessionId, () => { void scrollToBottom() })
 .bubble { max-width: 80%; min-width: 0; }
 /* 스트리밍 중 임시 말풍선 — ChatMessageBubble 의 assistant 스타일과 일치시킨다. */
 .bubble-assistant {
-  background-color: #1f1f23 !important;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #f1f3f5;
+  background-color: rgb(var(--v-theme-surface-variant)) !important;
+  border: 1px solid rgb(var(--v-theme-surface-light));
+  color: rgb(var(--v-theme-on-surface));
 }
 .text-pre {
   white-space: pre-wrap;
   word-break: break-word;
-  color: #f1f3f5;
+  color: rgb(var(--v-theme-on-surface));
 }
 .msg-list-enter-active,
 .msg-list-leave-active {

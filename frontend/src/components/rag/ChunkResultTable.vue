@@ -44,7 +44,7 @@ const headers = [
           max-width="600"
           open-delay="200"
         >
-          <div style="white-space: pre-wrap; word-break: break-word; color: #ffffff;">{{ value }}</div>
+          <div class="tooltip-body">{{ value }}</div>
         </v-tooltip>
       </span>
     </template>
@@ -55,5 +55,9 @@ const headers = [
 /* 한글 헤더가 좁은 width 안에서 두 줄로 wrap 되지 않도록 한 줄로 고정. */
 :deep(.v-data-table__th) {
   white-space: nowrap;
+}
+.tooltip-body {
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 </style>

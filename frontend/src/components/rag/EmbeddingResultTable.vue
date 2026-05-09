@@ -38,7 +38,7 @@ function formatVector(v: number[]): string {
           max-width="600"
           open-delay="200"
         >
-          <div style="white-space: pre-wrap; word-break: break-word; color: #ffffff; font-family: monospace;">{{ formatVector(value as number[]) }}</div>
+          <div class="tooltip-body tooltip-body--mono">{{ formatVector(value as number[]) }}</div>
         </v-tooltip>
       </code>
     </template>
@@ -49,5 +49,12 @@ function formatVector(v: number[]): string {
 /* 한글 헤더가 좁은 width 안에서 두 줄로 wrap 되지 않도록 한 줄로 고정. */
 :deep(.v-data-table__th) {
   white-space: nowrap;
+}
+.tooltip-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.tooltip-body--mono {
+  font-family: monospace;
 }
 </style>
