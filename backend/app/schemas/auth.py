@@ -1,11 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
-
-class UserSignupIn(BaseModel):
-    email: str
-    password: str = Field(min_length=6, max_length=128)
+from pydantic import BaseModel, ConfigDict
 
 class UserLoginIn(BaseModel):
     email: str
