@@ -42,5 +42,11 @@ export const useDocumentStore = defineStore('document', () => {
     }
   }
 
-  return { items, isLoading, isUploading, byStatus, stats, fetchAll, upload }
+  function reset(): void {
+    items.value = []
+    isLoading.value = false
+    isUploading.value = false
+  }
+
+  return { items, isLoading, isUploading, byStatus, stats, fetchAll, upload, reset }
 })

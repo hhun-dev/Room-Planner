@@ -4,6 +4,7 @@ import type { UserOut } from '@/types/auth'
 import { authApi } from '@/api/auth'
 import { isMockMode, isMockAuthBypassAllowed } from '@/api/mock'
 import { buildMockLoginResponse, mockAdminUser, mockUserFromEmail } from '@/types/mock/auth'
+import { resetUserScopedStores } from '@/plugins/pinia'
 import { DAILY_CALL_LIMIT, STORAGE_KEYS } from '@/utils/constants'
 
 export type AuthStatus = 'idle' | 'loading' | 'error'
@@ -102,6 +103,8 @@ export const useAuthStore = defineStore('auth', () => {
     status.value = 'idle'
     sessionStorage.removeItem(STORAGE_KEYS.token)
     persistUser(null)
+    // stores 일괄 reset.
+    resetUserScopedStores(['auth'])
   }
 
   function incrementCallCount(): void {

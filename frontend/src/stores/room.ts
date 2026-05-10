@@ -67,5 +67,11 @@ export const useRoomStore = defineStore('room', () => {
     isOverlayOpen.value = false
   }
 
-  return { items, occupancy, isOverlayOpen, applyLayout, openOverlay, closeOverlay }
+  function reset(): void {
+    items.value = []
+    occupancy.value = emptyOccupancy()
+    isOverlayOpen.value = false
+  }
+
+  return { items, occupancy, isOverlayOpen, applyLayout, openOverlay, closeOverlay, reset }
 })

@@ -177,9 +177,12 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   function reset(): void {
+    abortController?.abort()
+    abortController = null
     sessions.value = []
     sessionsOffset.value = 0
     hasMoreSessions.value = true
+    isLoadingSessions.value = false
     currentSessionId.value = null
     messagesBySession.value = {}
     streamingText.value = ''

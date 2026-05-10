@@ -140,6 +140,15 @@ export const useRagStore = defineStore('rag', () => {
     await Promise.allSettled(tasks)
   }
 
+  function reset(): void {
+    documents.value = []
+    isLoading.value = false
+    chunkCache.value = new Map()
+    parsingCache.value = new Map()
+    embeddingCache.value = new Map()
+    loadingKeys.value = new Set()
+  }
+
   return {
     documents,
     isLoading,
@@ -159,5 +168,6 @@ export const useRagStore = defineStore('rag', () => {
     fetchAllChunks,
     fetchAllParsing,
     fetchAllEmbedding,
+    reset,
   }
 })
