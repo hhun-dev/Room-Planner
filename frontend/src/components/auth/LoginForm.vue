@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
+import type { ApiError } from '@/types/common'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -11,6 +12,17 @@ const ui = useUiStore()
 const userId = ref('')
 const password = ref('')
 const submitting = ref(false)
+
+function isApiError(e: unknown): e is ApiError {
+  return typeof e === 'object' && e !== null && 'status' in e && typeof (e as { status: unknown }).status === 'number'
+}
+
+function loginErrorMessage(e: unknown): string {
+  if (!isApiError(e)) return '로그인 실패'
+  if (e.status === 401) return '아이디 또는 비밀번호를 확인해주세요.'
+  if (e.status === 423) return '계정이 잠겼습니다. 관리자에게 문의하세요.'
+  return '로그인 실패'
+}
 
 async function onSubmit(): Promise<void> {
   if (submitting.value) return
@@ -21,7 +33,7 @@ async function onSubmit(): Promise<void> {
     // (next query 분기는 사용하지 않는다.)
     await router.replace('/chat')
   } catch (e) {
-    ui.pushToast({ message: e instanceof Error ? e.message : '로그인 실패', type: 'error' })
+    ui.pushToast({ message: loginErrorMessage(e), type: 'error' })
   } finally {
     submitting.value = false
   }
