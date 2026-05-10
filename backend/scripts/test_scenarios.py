@@ -8,6 +8,7 @@ SSE 스트리밍 호출 후 final payload 만 수집해서 종합 표 형태로 
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import time
@@ -15,9 +16,13 @@ from typing import Any
 
 import httpx
 
-BASE = "http://localhost:8000"
-EMAIL = "REDACTED_USER"
-PASSWORD = "REDACTED_PWD"
+BASE = os.getenv("DEMO_BASE_URL", "http://localhost:8000")
+EMAIL = os.getenv("DEMO_EMAIL")
+PASSWORD = os.getenv("DEMO_PASSWORD")
+
+if not EMAIL or not PASSWORD:
+    sys.stderr.write("ERROR: DEMO_EMAIL / DEMO_PASSWORD env 변수를 설정하세요.\n")
+    sys.exit(1)
 
 CATEGORIES: list[dict[str, Any]] = [
     {
