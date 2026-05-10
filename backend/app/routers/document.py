@@ -11,7 +11,7 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 MAX_UPLOAD_SIZE = 20 * 1024 * 1024 # 20MB
 
 @router.post(
-    "/", response_model=DocumentOut, status_code=status.HTTP_201_CREATED
+    "", response_model=DocumentOut, status_code=status.HTTP_201_CREATED
 )
 async def upload_document(
     file: UploadFile = File(...),
@@ -45,7 +45,7 @@ async def upload_document(
     return DocumentOut.model_validate(doc)
 
 
-@router.get("/", response_model=DocumentListOut)
+@router.get("", response_model=DocumentListOut)
 async def list_documents(
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
