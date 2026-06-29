@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.deps import get_db, require_admin
+from app.deps import get_current_user, get_db
 from app.models.user import User
 from app.schemas.rag import (
     ChunkDetailOut,
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/rag", tags=["rag-admin"])
 
 @router.get("/documents", response_model=RagDocumentListOut)
 async def list_documents(
-    _user: User = Depends(require_admin),
+    _user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> RagDocumentListOut:
     items = await rag_admin_service.list_document_summaries(db)
@@ -28,7 +28,7 @@ async def list_documents(
 )
 async def get_document_chunks(
     document_id: int,
-    _user: User = Depends(require_admin),
+    _user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> ChunkDetailOut:
     return await rag_admin_service.get_chunk_detail(
@@ -41,7 +41,7 @@ async def get_document_chunks(
 )
 async def get_document_parsing(
     document_id: int,
-    _user: User = Depends(require_admin),
+    _user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> ParsingDetailOut:
     return await rag_admin_service.get_parsing_detail(
@@ -54,7 +54,7 @@ async def get_document_parsing(
 )
 async def get_document_embedding(
     document_id: int,
-    _user: User = Depends(require_admin),
+    _user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> EmbeddingDetailOut:
     return await rag_admin_service.get_embedding_detail(
